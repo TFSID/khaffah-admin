@@ -1174,7 +1174,7 @@ const handleUpdatePembayaran = async () => {
       id: transactionDetail.value.id,
       status_pembayaran_id: Number(statusId),
     })
-    const body = res as { status?: boolean; message?: string }
+    const body = (res as any).data as { status?: boolean; message?: string }
     if (body?.status === true) {
       ModalUpdateStatusPembayaran.value = false
       selectedStatusPembayaran.value = null

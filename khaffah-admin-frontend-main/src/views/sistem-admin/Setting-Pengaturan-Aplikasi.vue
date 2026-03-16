@@ -120,8 +120,8 @@ async function simpan() {
   try {
     await api.put('sistem-admin/setting-page/app-settings', {
       whatsapp_admin: form.whatsapp_admin || undefined,
-      harga_visa: form.harga_visa != null && form.harga_visa !== '' ? Number(form.harga_visa) : undefined,
-      harga_visa_transportasi: form.harga_visa_transportasi != null && form.harga_visa_transportasi !== '' ? Number(form.harga_visa_transportasi) : undefined,
+      harga_visa: form.harga_visa != null ? Number(form.harga_visa) : undefined,
+      harga_visa_transportasi: form.harga_visa_transportasi != null ? Number(form.harga_visa_transportasi) : undefined,
     })
     pesan.value = 'Pengaturan aplikasi berhasil disimpan.'
     pesanSukses.value = true
