@@ -138,9 +138,9 @@ const HotelKomponenDetailPage = (props: PageProps) => {
             setError("Hotel tidak ditemukan");
           }
         }
-      } catch (e: any) {
+      } catch (e: unknown) {
         if (!cancelled) {
-          setError(e?.message ?? "Gagal mengambil detail hotel");
+          setError(e instanceof Error ? e.message : "Gagal mengambil detail hotel");
         }
       } finally {
         if (!cancelled) {

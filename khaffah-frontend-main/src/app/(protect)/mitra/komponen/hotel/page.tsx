@@ -91,9 +91,9 @@ const HotelKomponenPage = () => {
         if (!cancelled) {
           setHotels(mapped);
         }
-      } catch (e: any) {
+      } catch (e: unknown) {
         if (!cancelled) {
-          setError(e?.message ?? "Gagal mengambil data hotel");
+          setError(e instanceof Error ? e.message : "Gagal mengambil data hotel");
         }
       } finally {
         if (!cancelled) {
