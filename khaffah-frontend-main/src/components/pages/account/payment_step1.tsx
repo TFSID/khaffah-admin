@@ -30,6 +30,14 @@ interface PaymentStep1Props {
 
 export default function PaymentStep1({ order, onNext }: PaymentStep1Props) {
   const { totalBiaya, jamaahCount, hargaPerPax } = getOrderPaymentSummary(order);
+  const snap = order.snapshot_produk;
+  const kategori = snap?.kategori_paket ?? "";
+  const isPerlengkapan = kategori === "Komponen Perlengkapan";
+  const isMutawwif = kategori === "Komponen Mutawwif";
+  const isCustomUmrahPay =
+    snap?.tipe === "umrah_custom" &&
+    typeof kategori === "string" &&
+    !kategori.startsWith("Komponen");
 
   const [method, setMethod] = useState<PaymentMethod>("lunas");
 
@@ -58,20 +66,45 @@ export default function PaymentStep1({ order, onNext }: PaymentStep1Props) {
           </h2>
           <div className="space-y-3 text-14">
             <div className="flex justify-between text-gray-700">
-              <span>Harga Paket</span>
-              <span>{formatRupiah(hargaPerPax)}</span>
+              <span>
+                {isPerlengkapan
+                  ? "Harga / item"
+                  : isMutawwif
+                    ? "Harga / hari"
+                    : isCustomUmrahPay
+                      ? "Perkiraan rata-rata / jemaah"
+                      : "Harga Paket"}
+              </span>
+              <span className="tabular-nums">{formatRupiah(hargaPerPax)}</span>
             </div>
             <div className="flex justify-between text-gray-700">
-              <span>Jumlah Jemaah</span>
-              <span>{jamaahCount} orang</span>
+              <span>
+                {isPerlengkapan
+                  ? "Jumlah Pesanan"
+                  : isMutawwif
+                    ? "Jumlah Hari"
+                    : "Jumlah Jemaah"}
+              </span>
+              <span>
+                {jamaahCount}{" "}
+                {isPerlengkapan ? "item" : isMutawwif ? "hari" : "orang"}
+              </span>
             </div>
+            {isCustomUmrahPay ? (
+              <p className="text-11 text-amber-800/90 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 leading-relaxed">
+                Total dihitung dari rincian hotel, layanan, dan wisata (jika ada)
+                pada pesanan Anda — bersifat perkiraan hingga dikonfirmasi tim.
+              </p>
+            ) : null}
             <div className="flex justify-between text-gray-700">
               <span>Metode Pembayaran</span>
               <span>Transfer Bank</span>
             </div>
             <div className="flex justify-between items-center pt-2 border-t border-gray-100">
-              <span className="font-bold text-gray-900">Total Harga</span>
-              <span className="text-16 font-bold text-khaffah-secondary">
+              <span className="font-bold text-gray-900">
+                {isCustomUmrahPay ? "Total perkiraan" : "Total Harga"}
+              </span>
+              <span className="text-16 font-bold text-khaffah-secondary tabular-nums">
                 {formatRupiah(totalBiaya)}
               </span>
             </div>

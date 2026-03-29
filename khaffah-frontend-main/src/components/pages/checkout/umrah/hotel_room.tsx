@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import { useParams } from "next/navigation";
 
 import {
@@ -18,22 +18,25 @@ import { formatRupiah } from "@/lib/utils";
 import { UmrahRoomType } from "@/typing/umrah-room-type";
 import { UmrahProduct } from "@/typing/umrah-product";
 import { productNameToSlug } from "@/lib/slug";
+import { packagesFromUmrahListQuery } from "@/lib/umrah-packages-from-response";
 
 export default function HotelRoomForm() {
   const params = useParams();
   const slug = params.slug as string;
   const { data: umrahData } = useUmrah();
   const form = useFormContext<UmrahProduct>();
-  
-  // Find product ID by matching slug to product name. Jangan fallback ke 1 agar tidak fetch paket salah.
+  const produkId = useWatch({ control: form.control, name: "produk_id", defaultValue: 0 });
+
   const paketUmrahId = useMemo(() => {
-    const packages = umrahData?.data?.data || [];
+    const fromForm = Number(produkId);
+    if (fromForm > 0) return String(fromForm);
+    const packages = packagesFromUmrahListQuery(umrahData);
     const matchedPackage = packages.find(
       (pkg) => productNameToSlug(pkg.nama_paket) === slug
     );
-    return matchedPackage?.id ?? "";
-  }, [slug, umrahData]);
-  
+    return matchedPackage?.id != null ? String(matchedPackage.id) : "";
+  }, [produkId, slug, umrahData]);
+
   const { data } = useUmrahRoomType(paketUmrahId);
   const roomType = Array.isArray(data?.data?.data) ? data?.data?.data : [];
 

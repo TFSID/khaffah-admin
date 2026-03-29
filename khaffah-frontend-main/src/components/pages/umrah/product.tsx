@@ -10,12 +10,8 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ProductCardSkeleton } from "../home/product_card";
-
-// Data dummy untuk produk Umrah
-
-
 
 export interface Product {
   id: number;
@@ -42,23 +38,35 @@ interface UmrahProductProps {
 }
 
 const UmrahProduct = ({ products, isLoading }: UmrahProductProps ) => {
-  // const data = Array.from({ length: 20 }, (_, i) => `Review ${i + 1}`);
-  const data = products.length > 0 ? products : Array.from({ length: 20 }, (_, i) => `Review ${i + 1}`);
+  const [mounted, setMounted] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 12; // produk yang akan di tampilkan
-  const totalPages = Math.ceil(data.length / pageSize);
+  const pageSize = 12;
+  const totalPages = Math.max(1, Math.ceil(products.length / pageSize));
 
-  // Data yang ditampilkan per halaman
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Samakan SSR dengan paint pertama di klien: useUmrah disabled di server sehingga
+  // isLoading bisa false + produk kosong (empty state), sementara di klien isLoading true (skeleton).
+  const effectiveLoading = !mounted || isLoading;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [products]);
+
   const currentData = products.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize
   );
 
-
   const handlePageChange = (page: number) => {
     if (page < 1 || page > totalPages) return;
     setCurrentPage(page);
   };
+
+  const showPagination =
+    mounted && !isLoading && products.length > 0 && totalPages > 1;
 
   return (
     <Screen className="px-4 py-8 md:px-0">
@@ -69,7 +77,7 @@ const UmrahProduct = ({ products, isLoading }: UmrahProductProps ) => {
         />
 
         {/* Handler data produk loading */}
-        {isLoading ? (
+        {effectiveLoading ? (
           <div className="grid sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
             {Array.from({ length: pageSize }).map((_, index) => (
               <ProductCardSkeleton key={index} />
@@ -91,9 +99,9 @@ const UmrahProduct = ({ products, isLoading }: UmrahProductProps ) => {
             </div>
           )}
 
+        {showPagination ? (
         <Pagination className="">
           <PaginationContent className="w-full justify-between">
-            {/* Previous */}
             <PaginationItem>
               <PaginationPrevious
                 onClick={() => handlePageChange(currentPage - 1)}
@@ -108,7 +116,6 @@ const UmrahProduct = ({ products, isLoading }: UmrahProductProps ) => {
             <div className="flex gap-4">
               {Array.from({ length: totalPages }, (_, i) => i + 1)
                 .filter((page) => {
-                  // Tampilkan hanya 3 page: current, prev, next
                   return (
                     page === currentPage ||
                     page === currentPage - 1 ||
@@ -131,7 +138,7 @@ const UmrahProduct = ({ products, isLoading }: UmrahProductProps ) => {
                   </PaginationItem>
                 ))}
             </div>
-            
+
             <PaginationItem>
               <PaginationNext
                 onClick={() => handlePageChange(currentPage + 1)}
@@ -146,6 +153,7 @@ const UmrahProduct = ({ products, isLoading }: UmrahProductProps ) => {
             </PaginationItem>
           </PaginationContent>
         </Pagination>
+        ) : null}
         </div>
     </Screen>
   );

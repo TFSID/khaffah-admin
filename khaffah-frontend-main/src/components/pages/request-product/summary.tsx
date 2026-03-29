@@ -2,13 +2,14 @@
 
 import { Header } from "@/components/shared";
 import { Card, CardContent } from "@/components/ui/card";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import { RequestProduct } from "@/typing/request-product";
 import { differenceInCalendarDays, format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import { useEffect, useMemo, useState } from "react";
 import { apiInstance } from "@/lib/axios";
-import { Building2, Plane, Users, User } from "lucide-react";
+import { Building2, Plane, Users, User, ShieldCheck, Sparkles } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useMe } from "@/query/auth";
 import type { HotelItem } from "./cari_hotel_modal";
 
@@ -30,11 +31,13 @@ interface LayananData {
 interface SummaryProps {
   onSubmit: () => void;
   isPending: boolean;
+  onBack?: () => void;
 }
 
-const Summary = ({ onSubmit, isPending }: SummaryProps) => {
+const Summary = ({ onSubmit, isPending, onBack }: SummaryProps) => {
   const form = useFormContext<RequestProduct>();
-  const values = form.getValues();
+  const watched = useWatch({ control: form.control });
+  const values = (watched ?? form.getValues()) as RequestProduct;
   const { data: userData } = useMe();
   const [layananData, setLayananData] = useState<LayananData | null>(null);
   const [hotelList, setHotelList] = useState<HotelItem[]>([]);
@@ -202,8 +205,17 @@ const Summary = ({ onSubmit, isPending }: SummaryProps) => {
     totalHari,
   ]);
 
+  const totalWisataLiburan = useMemo(() => {
+    if (values.kategoriPaket !== "Umrah Plus Liburan") return null;
+    const base = toNumber(values.wisataHargaPaket);
+    if (!base) return null;
+    const j = Math.max(jumlahJemaah, 1);
+    const sub = base * j;
+    return sub > 0 ? sub : null;
+  }, [values.kategoriPaket, values.wisataHargaPaket, jumlahJemaah]);
+
   const totalPerkiraan =
-    (totalLayanan ?? 0) + (totalHotel ?? 0) || null;
+    (totalLayanan ?? 0) + (totalHotel ?? 0) + (totalWisataLiburan ?? 0) || null;
 
   // Untuk tiap item layanan: nilai satuan × multiplier = sub-total (untuk ditampilkan)
   const j = Math.max(jumlahJemaah, 1);
@@ -235,7 +247,11 @@ const Summary = ({ onSubmit, isPending }: SummaryProps) => {
     <div className="sm:space-y-6 max-w-5xl mx-auto">
       <Header
         title={summaryTitle}
-        description="Periksa kembali detail paket custom umrah Anda sebelum diajukan ke admin."
+        description={
+          values.kategoriPaket === "Umrah Plus Liburan"
+            ? "Periksa kembali umrah, hotel, paket wisata tambahan (jika ada), dan layanan sebelum mengajukan permintaan."
+            : "Periksa kembali detail paket custom umrah Anda sebelum diajukan ke admin."
+        }
       />
       <Card className="rounded-2xl border border-gray-200 shadow-sm bg-white">
         <CardContent className="pt-6 space-y-6">
@@ -397,72 +413,143 @@ const Summary = ({ onSubmit, isPending }: SummaryProps) => {
 
           <div className="border-t border-dashed border-gray-200" />
 
-          {/* Pelayanan (wajib + tambahan) */}
+          {values.kategoriPaket === "Umrah Plus Liburan" && (
+            <div className="space-y-3">
+              <h3 className="font-semibold">Paket wisata / liburan tambahan</h3>
+              <div className="bg-gray-50 rounded-lg p-4 text-sm space-y-2">
+                {destinasiLiburanDisplay ? (
+                  <>
+                    <p className="font-medium">{destinasiLiburanDisplay}</p>
+                    {toNumber(values.wisataHargaPaket) != null && totalWisataLiburan != null ? (
+                      <p className="text-xs text-gray-600">
+                        Perkiraan: {formatRupiah(toNumber(values.wisataHargaPaket)!)} × {Math.max(jumlahJemaah, 1)}{" "}
+                        jemaah = <span className="font-semibold text-orange-600">{formatRupiah(totalWisataLiburan)}</span>
+                      </p>
+                    ) : (
+                      <p className="text-xs text-gray-500">Harga paket akan dikonfirmasi oleh tim.</p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-gray-600 text-sm">Tidak memilih paket wisata tambahan (opsional).</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {values.kategoriPaket === "Umrah Plus Liburan" && (
+            <div className="border-t border-dashed border-gray-200" />
+          )}
+
+          {/* Pelayanan (wajib + tambahan) — ringkasan selaras dengan langkah Layanan */}
           <div className="space-y-3">
-            <h3 className="font-semibold">Pelayanan</h3>
-            <div className="bg-gray-50 rounded-lg p-4 text-sm space-y-3">
-              <div>
-                <p className="text-[11px] uppercase tracking-wide text-gray-500 mb-1">
-                  Pelayanan Wajib
-                </p>
+            <h3 className="font-semibold text-base">Rincian harga pelayanan</h3>
+            <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden text-sm">
+              <div className="bg-teal-50/90 border-b border-teal-100 px-4 py-3 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" />
+                <p className="font-semibold text-teal-900">Pelayanan wajib</p>
+              </div>
+              <div className="p-3 md:p-4 space-y-2">
                 {layananData && layananData.layanan_wajib.length > 0 ? (
-                  <div className="space-y-2">
+                  <>
+                    <div
+                      className="hidden md:grid md:grid-cols-12 gap-2 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500"
+                      aria-hidden
+                    >
+                      <span className="col-span-6">Layanan</span>
+                      <span className="col-span-3 text-right">Perhitungan</span>
+                      <span className="col-span-3 text-right">Subtotal</span>
+                    </div>
                     {layananData.layanan_wajib.map((item) => {
                       const d = getLayananItemDisplay(item);
                       return (
-                        <div key={item.id} className="flex flex-col gap-0.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span>{item.nama}</span>
-                            <span className="font-medium text-orange-600 whitespace-nowrap">
+                        <div
+                          key={item.id}
+                          className="rounded-xl border border-gray-100 bg-gray-50/50 md:bg-transparent md:border-0 md:border-b md:border-gray-100 md:rounded-none md:last:border-0 px-3 py-2.5"
+                        >
+                          <div className="md:grid md:grid-cols-12 md:gap-2 md:items-start">
+                            <div className="md:col-span-6">
+                              <p className="font-medium text-gray-900">{item.nama}</p>
+                              {item.deskripsi ? (
+                                <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">{item.deskripsi}</p>
+                              ) : null}
+                            </div>
+                            <p className="text-xs text-gray-600 md:col-span-3 md:text-right mt-1 md:mt-0 tabular-nums">
+                              {formatRupiah(d.base)} <span className="text-gray-400">{d.satuan}</span> × {d.multLabel}
+                            </p>
+                            <p className="text-sm font-bold text-khaffah-primary md:col-span-3 md:text-right mt-1 md:mt-0 tabular-nums">
                               {formatRupiah(d.value)}
-                            </span>
+                            </p>
                           </div>
-                          <p className="text-xs text-gray-500">
-                            {formatRupiah(d.base)} {d.satuan} × {d.multLabel} = {formatRupiah(d.value)}
-                          </p>
                         </div>
                       );
                     })}
-                  </div>
+                  </>
                 ) : (
-                  <p>-</p>
+                  <p className="text-gray-500 px-1">—</p>
                 )}
               </div>
 
-              <div>
-                <p className="text-[11px] uppercase tracking-wide text-gray-500 mb-1">
-                  Layanan Tambahan Dipilih
-                </p>
+              <div className="bg-amber-50/90 border-t border-amber-100 px-4 py-3 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-800 shrink-0" />
+                <p className="font-semibold text-amber-950">Layanan tambahan (yang dipilih)</p>
+              </div>
+              <div className="p-3 md:p-4 space-y-2">
                 {selectedLayananTambahan.length > 0 ? (
-                  <div className="space-y-2">
+                  <>
+                    <div
+                      className="hidden md:grid md:grid-cols-12 gap-2 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500"
+                      aria-hidden
+                    >
+                      <span className="col-span-6">Layanan</span>
+                      <span className="col-span-3 text-right">Perhitungan</span>
+                      <span className="col-span-3 text-right">Subtotal</span>
+                    </div>
                     {selectedLayananTambahan.map((item) => {
                       const d = getLayananItemDisplay(item);
                       return (
-                        <div key={item.id} className="flex flex-col gap-0.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span>{item.nama}</span>
-                            <span className="font-medium text-orange-600 whitespace-nowrap">
+                        <div
+                          key={item.id}
+                          className="rounded-xl border border-amber-100/80 bg-amber-50/20 px-3 py-2.5"
+                        >
+                          <div className="md:grid md:grid-cols-12 md:gap-2 md:items-start">
+                            <div className="md:col-span-6">
+                              <p className="font-medium text-gray-900">{item.nama}</p>
+                              {item.deskripsi ? (
+                                <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">{item.deskripsi}</p>
+                              ) : null}
+                            </div>
+                            <p className="text-xs text-gray-600 md:col-span-3 md:text-right mt-1 md:mt-0 tabular-nums">
+                              {formatRupiah(d.base)} <span className="text-gray-400">{d.satuan}</span> × {d.multLabel}
+                            </p>
+                            <p className="text-sm font-bold text-amber-800 md:col-span-3 md:text-right mt-1 md:mt-0 tabular-nums">
                               {formatRupiah(d.value)}
-                            </span>
+                            </p>
                           </div>
-                          <p className="text-xs text-gray-500">
-                            {formatRupiah(d.base)} {d.satuan} × {d.multLabel} = {formatRupiah(d.value)}
-                          </p>
                         </div>
                       );
                     })}
-                  </div>
+                  </>
                 ) : (
-                  <p>Tidak ada layanan tambahan yang dipilih</p>
+                  <p className="text-gray-500 px-1">Tidak ada layanan tambahan yang dipilih.</p>
                 )}
               </div>
 
+              {totalLayanan != null && totalLayanan > 0 && (
+                <div
+                  className={cn(
+                    "px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-t border-gray-200",
+                    "bg-gradient-to-r from-khaffah-primary/5 to-transparent"
+                  )}
+                >
+                  <span className="text-xs font-semibold text-gray-700">Total perkiraan layanan (wajib + tambahan)</span>
+                  <span className="text-base font-bold text-khaffah-primary tabular-nums">{formatRupiah(totalLayanan)}</span>
+                </div>
+              )}
+
               {values.tipePaket === "la_custom" && selectedKomponen.length > 0 && (
-                <div>
-                  <p className="text-[11px] uppercase tracking-wide text-gray-500 mb-1">
-                    Komponen LA Custom
-                  </p>
-                  <p className="mt-1">{selectedKomponen.join(", ")}</p>
+                <div className="px-4 py-3 border-t border-gray-100 bg-gray-50/80 text-sm">
+                  <p className="text-[11px] uppercase tracking-wide text-gray-500 mb-1">Komponen LA Custom</p>
+                  <p>{selectedKomponen.join(", ")}</p>
                 </div>
               )}
             </div>
@@ -533,10 +620,19 @@ const Summary = ({ onSubmit, isPending }: SummaryProps) => {
             </div>
           </div>
 
-          {/* CTA */}
-          <div className="space-y-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                disabled={isPending}
+                className="w-full sm:w-[11rem] shrink-0 py-3 rounded-xl border-2 border-gray-300 bg-white text-gray-800 font-bold text-12 md:text-14 hover:bg-gray-50 transition-colors disabled:opacity-50"
+              >
+                Kembali
+              </button>
+            )}
             <button
-              className="bg-green-600 hover:bg-green-700 py-3 rounded-xl w-full text-white font-bold text-12 md:text-14 lg:text-16 flex justify-center items-center transition-colors"
+              className="flex-1 bg-green-600 hover:bg-green-700 py-3 rounded-xl text-white font-bold text-12 md:text-14 lg:text-16 flex justify-center items-center transition-colors disabled:opacity-60"
               type="button"
               onClick={onSubmit}
               disabled={isPending}

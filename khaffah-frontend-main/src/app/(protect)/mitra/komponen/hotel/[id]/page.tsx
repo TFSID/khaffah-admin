@@ -52,6 +52,7 @@ type HotelDetail = {
   address: string;
   description: string;
   price: number | null;
+  layanan_hotel?: string | null;
   photos: HotelPhoto[];
   rooms: HotelRoom[];
   facilities?: HotelFacility[];
@@ -268,6 +269,19 @@ const HotelKomponenDetailPage = (props: PageProps) => {
   const mainPhoto =
     hotel?.photos?.[0]?.url_foto_display || hotel?.photos?.[0]?.url_foto || "";
 
+  const layananHotelLabel =
+    hotel?.layanan_hotel === "full_board"
+      ? "Full board"
+      : hotel?.layanan_hotel === "room_only"
+        ? "Room only"
+        : hotel?.layanan_hotel === "breakfast"
+          ? "Breakfast"
+          : hotel?.layanan_hotel === "half_board"
+            ? "Half board"
+            : hotel?.layanan_hotel
+              ? hotel.layanan_hotel
+              : null;
+
   const otherPhotos = hotel?.photos?.slice(1) ?? [];
 
   return (
@@ -346,6 +360,11 @@ const HotelKomponenDetailPage = (props: PageProps) => {
                     <span className="rounded-full bg-emerald-50 px-3 py-1 text-11 text-emerald-700 border border-emerald-100">
                       Hotel
                     </span>
+                    {layananHotelLabel && (
+                      <span className="rounded-full bg-blue-50 px-3 py-1 text-11 text-blue-700 border border-blue-100">
+                        {layananHotelLabel}
+                      </span>
+                    )}
                     {hotel.stars ? (
                       <span className="text-11 text-amber-500 font-medium">
                         {Array.from({ length: hotel.stars })

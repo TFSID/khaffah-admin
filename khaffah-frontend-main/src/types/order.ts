@@ -70,6 +70,11 @@ export interface SnapshotProduk {
   layanan_wajib?: SnapshotLayananItem[] | null;
   layanan_tambahan?: SnapshotLayananItem[] | null;
   komponen?: Record<string, boolean> | null;
+  /** Umrah Plus: harga satuan paket wisata & total tersimpan saat submit */
+  wisata_harga_perkiraan?: number | null;
+  wisata_total_perkiraan?: number | null;
+  /** Mitra: komponen wisata/liburan (Master Wisata) */
+  data_wisata?: Record<string, unknown> | null;
   [key: string]: unknown;
 }
 

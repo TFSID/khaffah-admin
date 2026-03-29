@@ -10,6 +10,7 @@ import { useUmrahById, useUmrah } from "@/query/umrah";
 import { productNameToSlug } from "@/lib/slug";
 import { getServerApiBaseUrl } from "@/lib/api-base";
 import type { Keberangkatan } from "@/typing/umrah-package-detail";
+import { packagesFromUmrahListQuery } from "@/lib/umrah-packages-from-response";
 
 /** URL ikon dari API (path relatif) → full URL ke backend. */
 function toAbsoluteIconUrl(url: string): string {
@@ -31,12 +32,14 @@ const ProductDetail = ({ paketUmrahId }: ProductDetailProps) => {
   
   // Find product ID by matching slug to product name
   const resolvedPaketUmrahId = useMemo(() => {
-    if (paketUmrahId) return paketUmrahId.toString();
-    const packages = umrahData?.data?.data || [];
+    if (paketUmrahId != null && String(paketUmrahId).trim() !== "") {
+      return paketUmrahId.toString();
+    }
+    const packages = packagesFromUmrahListQuery(umrahData);
     const matchedPackage = packages.find(
       (pkg) => productNameToSlug(pkg.nama_paket) === slug
     );
-    return matchedPackage?.id?.toString() || "1";
+    return matchedPackage?.id?.toString() ?? "";
   }, [paketUmrahId, slug, umrahData]);
   
   const { data } = useUmrahById(resolvedPaketUmrahId);
@@ -176,7 +179,11 @@ const ProductDetail = ({ paketUmrahId }: ProductDetailProps) => {
                   Lokasi Keberangkatan
                 </p>
                 <p className="font-bold">
-                  {packageDetail?.lokasi_keberangkatan_id ? `Kota ID: ${packageDetail.lokasi_keberangkatan_id}` : "-"}
+                  {packageDetail?.lokasi_keberangkatan?.trim()
+                    ? packageDetail.lokasi_keberangkatan
+                    : packageDetail?.lokasi_keberangkatan_id
+                      ? `Kota ID: ${packageDetail.lokasi_keberangkatan_id}`
+                      : "-"}
                 </p>
               </div>
             </div>
@@ -212,7 +219,11 @@ const ProductDetail = ({ paketUmrahId }: ProductDetailProps) => {
                   Lokasi Tujuan
                 </p>
                 <p className="font-bold">
-                  {packageDetail?.lokasi_tujuan_id ? `Kota ID: ${packageDetail.lokasi_tujuan_id}` : "-"}
+                  {packageDetail?.lokasi_tujuan?.trim()
+                    ? packageDetail.lokasi_tujuan
+                    : packageDetail?.lokasi_tujuan_id
+                      ? `Kota ID: ${packageDetail.lokasi_tujuan_id}`
+                      : "-"}
                 </p>
               </div>
             </div>

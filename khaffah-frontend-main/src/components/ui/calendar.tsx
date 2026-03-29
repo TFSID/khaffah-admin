@@ -222,7 +222,8 @@ function Calendar({
           defaultClassNames.button_next
         ),
         month_caption: cn(
-          "flex items-center justify-center h-(--cell-size) w-full px-(--cell-size) relative z-10",
+          // Jangan tangkap klik di seluruh lebar — nav prev/next ada di bawah layer ini (absolute).
+          "flex items-center justify-center h-(--cell-size) w-full px-(--cell-size) relative z-10 pointer-events-none",
           defaultClassNames.month_caption
         ),
         dropdowns: cn(
@@ -309,7 +310,7 @@ function Calendar({
                 e.stopPropagation()
                 setMode("months")
               }}
-              className="select-none font-medium text-sm hover:bg-accent hover:text-accent-foreground rounded-md px-2 py-1 transition-colors cursor-pointer"
+              className="pointer-events-auto select-none font-medium text-sm hover:bg-accent hover:text-accent-foreground rounded-md px-2 py-1 transition-colors cursor-pointer"
             >
               {children}
             </button>

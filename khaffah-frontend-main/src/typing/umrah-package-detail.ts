@@ -83,6 +83,10 @@ export interface UmrahPackageDetail {
   lokasi_tujuan_id: number;
   durasi_total: number;
   jumlah_pax: number;
+  /** Nama kota keberangkatan (dari API detail, bukan hanya ID) */
+  lokasi_keberangkatan?: string;
+  /** Nama kota tujuan */
+  lokasi_tujuan?: string;
   harga_termurah: string;
   /** Harga asli termurah sebelum diskon (hanya ada jika user mitra dengan level) */
   harga_asli_termurah?: number;

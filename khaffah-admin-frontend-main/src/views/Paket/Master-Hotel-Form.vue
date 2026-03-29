@@ -47,6 +47,19 @@
             />
           </Field>
 
+          <Field label="Layanan Hotel" id="layanan_hotel" required>
+            <select
+              v-model="formData.layanan_hotel"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#007b6f]"
+            >
+              <option :value="null">Pilih layanan</option>
+              <option value="full_board">Full board</option>
+              <option value="room_only">Room only</option>
+              <option value="breakfast">Breakfast</option>
+              <option value="half_board">Half board</option>
+            </select>
+          </Field>
+
           <Field label="Jarak ke Masjid" id="jarak_ke_masjid">
             <input
               v-model="formData.jarak_ke_masjid"
@@ -212,6 +225,7 @@ const formData = ref({
   nama_hotel: '',
   kota_id: null as number | null,
   bintang: null as number | null,
+  layanan_hotel: 'room_only' as 'full_board' | 'room_only' | 'breakfast' | 'half_board' | null,
   jarak_ke_masjid: '',
   alamat: '',
   is_active: true,
@@ -320,6 +334,7 @@ async function loadDetail() {
       formData.value.nama_hotel = d.nama_hotel ?? ''
       formData.value.kota_id = d.kota_id ?? d.kota?.id ?? null
       formData.value.bintang = d.bintang ?? null
+      formData.value.layanan_hotel = (d.layanan_hotel as any) ?? 'room_only'
       formData.value.jarak_ke_masjid = d.jarak_ke_masjid ?? ''
       formData.value.alamat = d.alamat ?? ''
       formData.value.is_active = d.is_active !== false
@@ -379,6 +394,7 @@ async function saveData() {
       nama_hotel: formData.value.nama_hotel,
       kota_id: formData.value.kota_id,
       bintang: formData.value.bintang ?? undefined,
+      layanan_hotel: formData.value.layanan_hotel,
       jarak_ke_masjid: formData.value.jarak_ke_masjid || undefined,
       alamat: formData.value.alamat || undefined,
       is_active: formData.value.is_active,
@@ -432,6 +448,7 @@ watch(idParam, (newId) => {
       nama_hotel: '',
       kota_id: null,
       bintang: null,
+      layanan_hotel: 'room_only',
       jarak_ke_masjid: '',
       alamat: '',
       is_active: true,

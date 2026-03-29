@@ -102,6 +102,12 @@ Route::post('/webhook/moota', [WebhookController::class, 'handleMoota']);
 
 // Public: master visa untuk halaman /mitra/komponen/visa (tanpa auth)
 Route::get('/master-visa/list', [\App\Http\Controllers\Master\MasterVisaController::class, 'listPublic']);
+// Public: master perlengkapan untuk halaman /mitra/komponen/perlengkapan (tanpa auth)
+Route::get('/master-perlengkapan/list', [\App\Http\Controllers\Master\MasterPerlengkapanController::class, 'listPublic']);
+// Public: master mutawwif untuk halaman /mitra/komponen/mutawwif (tanpa auth)
+Route::get('/master-mutawwif/list', [\App\Http\Controllers\Master\MasterMutawwifController::class, 'listPublic']);
+// Public: master wisata untuk halaman /mitra/komponen/wisata (tanpa auth)
+Route::get('/master-wisata/list', [\App\Http\Controllers\Master\MasterWisataController::class, 'listPublic']);
 // Public: master badal umrah untuk halaman /mitra/komponen/badal_umrah (tanpa auth)
 Route::get('/master-badal-umrah/list', [\App\Http\Controllers\Master\MasterBadalUmrahController::class, 'listPublic']);
 // Public: master badal haji untuk halaman /mitra/komponen/badal_haji (tanpa auth)

@@ -17,6 +17,7 @@ class Hotel extends Model
         'kota_id',
         'jarak_ke_masjid',
         'bintang',
+        'layanan_hotel',
         'alamat',
         'jam_checkin_mulai',
         'jam_checkin_berakhir',

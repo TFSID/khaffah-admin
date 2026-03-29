@@ -24,8 +24,11 @@ use App\Http\Controllers\Master\MasterLevelMitraController;
 use App\Http\Controllers\Master\MasterRekeningController;
 use App\Http\Controllers\Master\LaUmrahOptionController;
 use App\Http\Controllers\Master\MasterVisaController;
+use App\Http\Controllers\Master\MasterPerlengkapanController;
+use App\Http\Controllers\Master\MasterMutawwifController;
 use App\Http\Controllers\Master\MasterBadalUmrahController;
 use App\Http\Controllers\Master\MasterBadalHajiController;
+use App\Http\Controllers\Master\MasterWisataController;
 
 Route::get('/ping', function () {
     return response()->json([
@@ -137,6 +140,25 @@ Route::middleware(['auth:sanctum'])->group(function () {
             Route::delete('/{id}', 'destroy');
         });
 
+        Route::prefix('master-perlengkapan')->controller(MasterPerlengkapanController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('/list', 'list');
+            Route::get('/{id}', 'show');
+            Route::post('/', 'store');
+            Route::put('/{id}', 'update');
+            Route::delete('/{id}', 'destroy');
+        });
+
+        Route::prefix('master-mutawwif')->controller(MasterMutawwifController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('/list', 'list');
+            Route::post('/upload-foto', 'uploadFoto');
+            Route::get('/{id}', 'show');
+            Route::post('/', 'store');
+            Route::put('/{id}', 'update');
+            Route::delete('/{id}', 'destroy');
+        });
+
         Route::prefix('master-badal-umrah')->controller(MasterBadalUmrahController::class)->group(function () {
             Route::get('/', 'index');
             Route::get('/list', 'list');
@@ -149,6 +171,16 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::prefix('master-badal-haji')->controller(MasterBadalHajiController::class)->group(function () {
             Route::get('/', 'index');
             Route::get('/list', 'list');
+            Route::get('/{id}', 'show');
+            Route::post('/', 'store');
+            Route::put('/{id}', 'update');
+            Route::delete('/{id}', 'destroy');
+        });
+
+        Route::prefix('master-wisata')->controller(MasterWisataController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('/list', 'list');
+            Route::post('/upload-foto', 'uploadFoto');
             Route::get('/{id}', 'show');
             Route::post('/', 'store');
             Route::put('/{id}', 'update');

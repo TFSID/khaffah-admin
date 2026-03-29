@@ -29,11 +29,17 @@ import MasterRekening from '@/views/Paket/Master-Rekening.vue'
 import MasterRekeningForm from '@/views/Paket/Master-Rekening-Form.vue'
 import MasterVisa from '@/views/Paket/Master-Visa.vue'
 import MasterVisaForm from '@/views/Paket/Master-Visa-Form.vue'
+import MasterPerlengkapan from '@/views/Paket/Master-Perlengkapan.vue'
+import MasterPerlengkapanForm from '@/views/Paket/Master-Perlengkapan-Form.vue'
+import MasterMutawwif from '@/views/Paket/Master-Mutawwif.vue'
+import MasterMutawwifForm from '@/views/Paket/Master-Mutawwif-Form.vue'
 import MasterBadalUmrah from '@/views/Paket/Master-Badal-Umrah.vue'
 import MasterBadalUmrahForm from '@/views/Paket/Master-Badal-Umrah-Form.vue'
 import MasterBadalHaji from '@/views/Paket/Master-Badal-Haji.vue'
 import MasterBadalHajiForm from '@/views/Paket/Master-Badal-Haji-Form.vue'
 import MasterLAUmrah from '@/views/Paket/Master-LA-Umrah.vue'
+import MasterWisata from '@/views/Paket/Master-Wisata.vue'
+import MasterWisataForm from '@/views/Paket/Master-Wisata-Form.vue'
 import PaketRequest from '@/views/paket-request.vue'
 import DetailTransaksi from '@/views/Daftar-Transaksi/Detail-Transaksi.vue'
 import PemesananPaketUmrah from '@/views/Daftar-Transaksi/Pemesanan-Paket-Umrah.vue'
@@ -320,6 +326,30 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, title: 'Form Visa' },
   },
   {
+    path: '/Paket/Master-Perlengkapan',
+    name: 'master-perlengkapan',
+    component: MasterPerlengkapan,
+    meta: { requiresAuth: true, title: 'Master Perlengkapan' },
+  },
+  {
+    path: '/Paket/Master-Perlengkapan/form/:id?',
+    name: 'master-perlengkapan-form',
+    component: MasterPerlengkapanForm,
+    meta: { requiresAuth: true, title: 'Form Perlengkapan' },
+  },
+  {
+    path: '/Paket/Master-Mutawwif',
+    name: 'master-mutawwif',
+    component: MasterMutawwif,
+    meta: { requiresAuth: true, title: 'Master Mutawwif' },
+  },
+  {
+    path: '/Paket/Master-Mutawwif/form/:id?',
+    name: 'master-mutawwif-form',
+    component: MasterMutawwifForm,
+    meta: { requiresAuth: true, title: 'Form Mutawwif' },
+  },
+  {
     path: '/Paket/Master-Badal-Umrah',
     name: 'master-badal-umrah',
     component: MasterBadalUmrah,
@@ -342,6 +372,18 @@ const routes: RouteRecordRaw[] = [
     name: 'master-badal-haji-form',
     component: MasterBadalHajiForm,
     meta: { requiresAuth: true, title: 'Form Badal Haji' },
+  },
+  {
+    path: '/Paket/Master-Wisata',
+    name: 'master-wisata',
+    component: MasterWisata,
+    meta: { requiresAuth: true, title: 'Master Wisata' },
+  },
+  {
+    path: '/Paket/Master-Wisata/form/:id?',
+    name: 'master-wisata-form',
+    component: MasterWisataForm,
+    meta: { requiresAuth: true, title: 'Form Wisata' },
   },
   {
     path: '/Paket/Master-LA-Umrah',

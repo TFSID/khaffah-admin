@@ -121,7 +121,7 @@
                   </div>
                   <div>
                     <dt class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Durasi</dt>
-                    <dd class="text-base font-medium text-gray-900">{{ durasiHari }} malam</dd>
+                    <dd class="text-base font-medium text-gray-900">{{ durasiHari }} hari</dd>
                   </div>
                   <div>
                     <dt class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Check-out</dt>
@@ -166,7 +166,7 @@
                     </tr>
                   </tbody>
                 </table>
-                <p class="px-3 py-2 text-xs text-gray-500 bg-gray-50 border-t border-gray-100">Jumlah malam: {{ durasiHariDisplay }} malam</p>
+                <p class="px-3 py-2 text-xs text-gray-500 bg-gray-50 border-t border-gray-100">Durasi program: {{ durasiHariDisplay }} hari (perkiraan biaya kamar)</p>
               </div>
               </div>
             </div>
@@ -221,6 +221,59 @@
                   <div v-if="transactionDetail.snapshot_produk.data_visa.waktu_pemesanan">
                     <dt class="text-xs text-gray-500 mb-0.5">Waktu Pemesanan</dt>
                     <dd class="text-base text-gray-900">{{ H.formatDate(transactionDetail.snapshot_produk.data_visa.waktu_pemesanan, 'DD/MM/YYYY HH:mm') }}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <!-- Komponen Mutawwif -->
+            <div v-if="transactionDetail.snapshot_produk?.data_mutawwif && Object.keys(transactionDetail.snapshot_produk.data_mutawwif).length" class="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+              <div class="px-5 py-3 bg-gray-50 border-b border-gray-200">
+                <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wide">Data Mutawwif</h2>
+              </div>
+              <div class="p-5">
+                <dl class="space-y-3 text-sm">
+                  <div v-if="transactionDetail.snapshot_produk.data_mutawwif.mutawwif_nama">
+                    <dt class="text-xs text-gray-500 mb-0.5">Nama Mutawwif</dt>
+                    <dd class="text-base text-gray-900">{{ transactionDetail.snapshot_produk.data_mutawwif.mutawwif_nama }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_mutawwif.jenis_kelamin">
+                    <dt class="text-xs text-gray-500 mb-0.5">Jenis Kelamin</dt>
+                    <dd class="text-base text-gray-900">
+                      {{ transactionDetail.snapshot_produk.data_mutawwif.jenis_kelamin === 'perempuan' ? 'Perempuan' : transactionDetail.snapshot_produk.data_mutawwif.jenis_kelamin === 'laki' ? 'Laki-laki' : transactionDetail.snapshot_produk.data_mutawwif.jenis_kelamin }}
+                    </dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_mutawwif.status_pernikahan">
+                    <dt class="text-xs text-gray-500 mb-0.5">Status Pernikahan</dt>
+                    <dd class="text-base text-gray-900">
+                      {{ transactionDetail.snapshot_produk.data_mutawwif.status_pernikahan === 'lajang' ? 'Lajang' : transactionDetail.snapshot_produk.data_mutawwif.status_pernikahan === 'menikah' ? 'Menikah' : transactionDetail.snapshot_produk.data_mutawwif.status_pernikahan === 'janda' ? 'Janda' : transactionDetail.snapshot_produk.data_mutawwif.status_pernikahan === 'duda' ? 'Duda' : transactionDetail.snapshot_produk.data_mutawwif.status_pernikahan === 'lainnya' ? 'Lainnya' : transactionDetail.snapshot_produk.data_mutawwif.status_pernikahan }}
+                    </dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_mutawwif.grade">
+                    <dt class="text-xs text-gray-500 mb-0.5">Grade</dt>
+                    <dd class="text-base text-gray-900">
+                      {{ transactionDetail.snapshot_produk.data_mutawwif.grade === 'profesional' ? 'Profesional' : transactionDetail.snapshot_produk.data_mutawwif.grade === 'junior' ? 'Junior' : transactionDetail.snapshot_produk.data_mutawwif.grade }}
+                    </dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_mutawwif.jumlah_hari != null">
+                    <dt class="text-xs text-gray-500 mb-0.5">Jumlah Hari</dt>
+                    <dd class="text-base text-gray-900">{{ transactionDetail.snapshot_produk.data_mutawwif.jumlah_hari }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_mutawwif.harga_per_hari != null">
+                    <dt class="text-xs text-gray-500 mb-0.5">Harga / hari</dt>
+                    <dd class="text-base text-gray-900">{{ H.formatRupiah(transactionDetail.snapshot_produk.data_mutawwif.harga_per_hari) }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_mutawwif.total != null">
+                    <dt class="text-xs text-gray-500 mb-0.5">Total</dt>
+                    <dd class="text-base font-semibold text-gray-900">{{ H.formatRupiah(transactionDetail.snapshot_produk.data_mutawwif.total) }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_mutawwif.catatan">
+                    <dt class="text-xs text-gray-500 mb-0.5">Catatan</dt>
+                    <dd class="text-base text-gray-900 whitespace-pre-wrap">{{ transactionDetail.snapshot_produk.data_mutawwif.catatan }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_mutawwif.waktu_pemesanan">
+                    <dt class="text-xs text-gray-500 mb-0.5">Waktu Pemesanan</dt>
+                    <dd class="text-base text-gray-900">{{ H.formatDate(transactionDetail.snapshot_produk.data_mutawwif.waktu_pemesanan, 'DD/MM/YYYY HH:mm') }}</dd>
                   </div>
                 </dl>
               </div>
@@ -323,6 +376,92 @@
                 </dl>
               </div>
             </div>
+            <!-- Komponen Perlengkapan -->
+            <div v-if="transactionDetail.snapshot_produk?.data_perlengkapan && Object.keys(transactionDetail.snapshot_produk.data_perlengkapan).length" class="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+              <div class="px-5 py-3 bg-gray-50 border-b border-gray-200">
+                <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wide">Data Perlengkapan</h2>
+              </div>
+              <div class="p-5">
+                <dl class="space-y-3 text-sm">
+                  <div v-if="transactionDetail.snapshot_produk.data_perlengkapan.items && Array.isArray(transactionDetail.snapshot_produk.data_perlengkapan.items) && transactionDetail.snapshot_produk.data_perlengkapan.items.length">
+                    <dt class="text-xs text-gray-500 mb-2">Item</dt>
+                    <dd>
+                      <div class="overflow-x-auto rounded-lg border border-gray-200">
+                        <table class="min-w-full text-sm">
+                          <thead class="bg-gray-100">
+                            <tr>
+                              <th class="px-3 py-2 text-left font-semibold text-gray-700">Jenis</th>
+                              <th class="px-3 py-2 text-left font-semibold text-gray-700">Layanan</th>
+                              <th class="px-3 py-2 text-center font-semibold text-gray-700">Qty</th>
+                              <th class="px-3 py-2 text-right font-semibold text-gray-700">Harga / item</th>
+                              <th class="px-3 py-2 text-right font-semibold text-gray-700">Subtotal</th>
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-gray-100 bg-white">
+                            <tr v-for="(it, idx) in transactionDetail.snapshot_produk.data_perlengkapan.items" :key="idx">
+                              <td class="px-3 py-2 text-gray-700">
+                                {{ it.jenis_perlengkapan === 'perempuan' ? 'Perempuan' : it.jenis_perlengkapan === 'laki' ? 'Laki-laki' : (it.jenis_perlengkapan || '—') }}
+                              </td>
+                              <td class="px-3 py-2 text-gray-900 font-medium">
+                                {{ it.layanan_nama || it.layanan_slug || '—' }}
+                              </td>
+                              <td class="px-3 py-2 text-center text-gray-700">{{ it.jumlah_pesanan ?? 0 }}</td>
+                              <td class="px-3 py-2 text-right text-gray-700">{{ H.formatRupiah(it.harga_per_item ?? 0) }}</td>
+                              <td class="px-3 py-2 text-right font-medium text-gray-900">{{ H.formatRupiah(it.subtotal ?? 0) }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </dd>
+                  </div>
+
+                  <div v-else-if="transactionDetail.snapshot_produk.data_perlengkapan.jenis_perlengkapan">
+                    <dt class="text-xs text-gray-500 mb-0.5">Jenis Perlengkapan</dt>
+                    <dd class="text-base text-gray-900">
+                      {{ transactionDetail.snapshot_produk.data_perlengkapan.jenis_perlengkapan === 'perempuan' ? 'Perempuan' : transactionDetail.snapshot_produk.data_perlengkapan.jenis_perlengkapan === 'laki' ? 'Laki-laki' : transactionDetail.snapshot_produk.data_perlengkapan.jenis_perlengkapan }}
+                    </dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_perlengkapan.jumlah_pesanan != null">
+                    <dt class="text-xs text-gray-500 mb-0.5">Jumlah Pesanan</dt>
+                    <dd class="text-base text-gray-900">{{ transactionDetail.snapshot_produk.data_perlengkapan.jumlah_pesanan }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_perlengkapan.harga_per_item != null">
+                    <dt class="text-xs text-gray-500 mb-0.5">Harga / item</dt>
+                    <dd class="text-base text-gray-900">{{ H.formatRupiah(transactionDetail.snapshot_produk.data_perlengkapan.harga_per_item) }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_perlengkapan.subtotal != null">
+                    <dt class="text-xs text-gray-500 mb-0.5">Subtotal</dt>
+                    <dd class="text-base text-gray-900">{{ H.formatRupiah(transactionDetail.snapshot_produk.data_perlengkapan.subtotal) }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_perlengkapan.jenis_pengiriman">
+                    <dt class="text-xs text-gray-500 mb-0.5">Jenis Pengiriman</dt>
+                    <dd class="text-base text-gray-900">
+                      {{ transactionDetail.snapshot_produk.data_perlengkapan.jenis_pengiriman === 'ambil_cabang' ? 'Pengambilan di kantor cabang' : transactionDetail.snapshot_produk.data_perlengkapan.jenis_pengiriman === 'kurir' ? 'Kurir pengiriman' : transactionDetail.snapshot_produk.data_perlengkapan.jenis_pengiriman }}
+                    </dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_perlengkapan.ongkir != null">
+                    <dt class="text-xs text-gray-500 mb-0.5">Ongkir</dt>
+                    <dd class="text-base text-gray-900">{{ H.formatRupiah(transactionDetail.snapshot_produk.data_perlengkapan.ongkir) }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_perlengkapan.alamat_pengiriman">
+                    <dt class="text-xs text-gray-500 mb-0.5">Alamat Pengiriman</dt>
+                    <dd class="text-base text-gray-900 whitespace-pre-wrap">{{ transactionDetail.snapshot_produk.data_perlengkapan.alamat_pengiriman }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_perlengkapan.catatan">
+                    <dt class="text-xs text-gray-500 mb-0.5">Catatan</dt>
+                    <dd class="text-base text-gray-900 whitespace-pre-wrap">{{ transactionDetail.snapshot_produk.data_perlengkapan.catatan }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_perlengkapan.waktu_pemesanan">
+                    <dt class="text-xs text-gray-500 mb-0.5">Waktu Pemesanan</dt>
+                    <dd class="text-base text-gray-900">{{ H.formatDate(transactionDetail.snapshot_produk.data_perlengkapan.waktu_pemesanan, 'DD/MM/YYYY HH:mm') }}</dd>
+                  </div>
+                  <div v-if="transactionDetail.snapshot_produk.data_perlengkapan.total != null">
+                    <dt class="text-xs text-gray-500 mb-0.5">Total</dt>
+                    <dd class="text-base font-semibold text-gray-900">{{ H.formatRupiah(transactionDetail.snapshot_produk.data_perlengkapan.total) }}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
             <div v-if="layananWajibItems.length > 0" class="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
               <div class="px-5 py-3 bg-gray-50 border-b border-gray-200">
                 <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wide">Layanan Wajib</h2>
@@ -359,7 +498,7 @@
                 </div>
               </div>
             </div>
-            <div v-if="rincianBiaya.length > 0 || totalLayananWajib > 0 || totalLayananTambahan > 0" class="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+            <div v-if="rincianBiaya.length > 0 || totalLayananWajib > 0 || totalLayananTambahan > 0 || totalWisataLiburanAdmin > 0" class="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
               <div class="px-5 py-3 bg-gray-50 border-b border-gray-200">
                 <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wide">Rincian Biaya</h2>
               </div>
@@ -376,6 +515,10 @@
                   <div v-if="totalLayananTambahan > 0" class="flex justify-between text-base">
                     <dt class="text-gray-700">Layanan tambahan</dt>
                     <dd class="font-medium text-gray-900">{{ H.formatRupiah(totalLayananTambahan) }}</dd>
+                  </div>
+                  <div v-if="totalWisataLiburanAdmin > 0" class="flex justify-between text-base">
+                    <dt class="text-gray-700">Paket wisata liburan (perkiraan)</dt>
+                    <dd class="font-medium text-gray-900">{{ H.formatRupiah(totalWisataLiburanAdmin) }}</dd>
                   </div>
                 </dl>
                 <div v-if="totalBiaya > 0" class="flex justify-between items-center pt-4 mt-4 border-t-2 border-gray-200">
@@ -894,6 +1037,22 @@ const roomDetails = computed(() => {
   return Array.isArray(rd) ? rd : []
 })
 const jamaahCount = computed(() => Math.max(transactionDetail.value?.jamaah_data?.length ?? 1, 1))
+
+/** Total perkiraan wisata liburan (Umrah Plus): dari snapshot order baru, atau unit × jumlah jemaah */
+const totalWisataLiburanAdmin = computed(() => {
+  const snap = transactionDetail.value?.snapshot_produk
+  if (!snap || typeof snap !== 'object') return 0
+  const totalSnap = (snap as Record<string, unknown>).wisata_total_perkiraan ?? (snap as Record<string, unknown>).wisataTotalPerkiraan
+  if (totalSnap != null && totalSnap !== '') {
+    const n = Number(String(totalSnap).replace(/[^0-9.-]/g, ''))
+    if (Number.isFinite(n) && n > 0) return n
+  }
+  const unit = (snap as Record<string, unknown>).wisata_harga_perkiraan ?? (snap as Record<string, unknown>).wisataHargaPaket
+  const u = unit != null && unit !== '' ? Number(String(unit).replace(/[^0-9.-]/g, '')) : 0
+  if (!Number.isFinite(u) || u <= 0) return 0
+  return u * jamaahCount.value
+})
+
 const tanggalProgram = computed(() => transactionDetail.value?.snapshot_produk?.tanggal_program_umrah ?? null)
 const listPembayaran = computed(() => {
   const p = transactionDetail.value?.pembayaran
@@ -905,22 +1064,14 @@ const totalTerbayarVerified = computed(() => {
     .filter((p: any) => p.status === 'verified')
     .reduce((sum: number, p: any) => sum + (Number(p.nominal_transfer) || 0), 0)
 })
-/** Total biaya pesanan */
-const totalBiayaOrder = computed(() => {
-  const v = transactionDetail.value?.total_biaya
-  return v != null && v !== '' ? Number(String(v).replace(/[^0-9.-]/g, '')) : 0
-})
-/** Sisa pembayaran (total biaya - yang sudah verified); minimal 0 */
-const sisaPembayaran = computed(() => Math.max(0, totalBiayaOrder.value - totalTerbayarVerified.value))
-/** Tampilkan blok Sisa Pembayaran hanya bila ada minimal satu bukti yang sudah di-acc */
-const showSisaPembayaran = computed(() => totalTerbayarVerified.value > 0)
-
+/** Hari program inklusif (check-in s/d check-out), sama seperti product-request summary (differenceInCalendarDays + 1) */
 const durasiHari = computed(() => {
   const tp = tanggalProgram.value
   if (!tp?.departureDate || !tp?.returnDate) return 0
   const dep = new Date(tp.departureDate).getTime()
   const ret = new Date(tp.returnDate).getTime()
-  return Math.max(0, Math.round((ret - dep) / (24 * 60 * 60 * 1000))) || 9
+  const raw = Math.round((ret - dep) / (24 * 60 * 60 * 1000))
+  return Math.max(raw + 1, 1)
 })
 /** Untuk tampilan tabel kamar & rincian: minimal 1 agar subtotal tidak 0 saat tanggal belum ada */
 const durasiHariDisplay = computed(() => Math.max(durasiHari.value, 1))
@@ -1013,14 +1164,6 @@ const totalLayananWajib = computed(() =>
   layananWajibItems.value.reduce((sum: number, item: { value?: number }) => sum + (item.value ?? 0), 0)
 )
 
-const totalBiaya = computed(() => {
-  const t = transactionDetail.value?.total_biaya
-  const num = t != null && t !== '' ? Number(String(t).replace(/[^0-9.-]/g, '')) : 0
-  if (num > 0) return num
-  const dariHotel = rincianBiaya.value.reduce((sum, item) => sum + item.value, 0)
-  return dariHotel + totalLayananWajib.value + totalLayananTambahan.value
-})
-
 const layananTambahanIds = computed(() => {
   const snap = transactionDetail.value?.snapshot_produk
   if (!snap) return []
@@ -1046,6 +1189,40 @@ const layananTambahanItems = computed(() => {
 const totalLayananTambahan = computed(() =>
   layananTambahanItems.value.reduce((sum, item) => sum + (item.value ?? 0), 0)
 )
+
+/** Penjumlahan baris rincian (hotel + layanan + wisata) — dipakai agar admin sama logikanya dengan ringkasan di product-request */
+const totalBiayaDariSnapshotLines = computed(() => {
+  const dariHotel = rincianBiaya.value.reduce((sum, item) => sum + item.value, 0)
+  return dariHotel + totalLayananWajib.value + totalLayananTambahan.value + totalWisataLiburanAdmin.value
+})
+
+/** Total di kartu Rincian Biaya */
+const totalBiaya = computed(() => {
+  const t = transactionDetail.value?.total_biaya
+  const numFromDb = t != null && t !== '' ? Number(String(t).replace(/[^0-9.-]/g, '')) : 0
+  const recomputed = totalBiayaDariSnapshotLines.value
+  if (detailType.value === 'custom' && !isTransaksiKomponen.value && recomputed > 0) {
+    return recomputed
+  }
+  if (numFromDb > 0) return numFromDb
+  return recomputed
+})
+
+/** Total biaya pesanan (sisa pembayaran): permintaan custom = penjumlahan rincian seperti di product-request */
+const totalBiayaOrder = computed(() => {
+  const v = transactionDetail.value?.total_biaya
+  const numFromDb = v != null && v !== '' ? Number(String(v).replace(/[^0-9.-]/g, '')) : 0
+  const recomputed = totalBiayaDariSnapshotLines.value
+  if (detailType.value === 'custom' && !isTransaksiKomponen.value && recomputed > 0) {
+    return recomputed
+  }
+  return numFromDb
+})
+
+/** Sisa pembayaran (total biaya - yang sudah verified); minimal 0 */
+const sisaPembayaran = computed(() => Math.max(0, totalBiayaOrder.value - totalTerbayarVerified.value))
+/** Tampilkan blok Sisa Pembayaran hanya bila ada minimal satu bukti yang sudah di-acc */
+const showSisaPembayaran = computed(() => totalTerbayarVerified.value > 0)
 
 const fetchDetail = async () => {
   if (!id.value) return

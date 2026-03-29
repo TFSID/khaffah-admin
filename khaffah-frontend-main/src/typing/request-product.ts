@@ -65,6 +65,8 @@ export const requestProductSchema = z.object({
   paketTemplateId: z.coerce.number().optional().nullable(),
   // Umrah Plus Liburan: pilihan negara liburan (dari daftar di paket)
   negaraLiburan: z.array(z.string()).optional(),
+  /** Harga master wisata saat dipilih (untuk ringkasan & snapshot; opsional) */
+  wisataHargaPaket: z.coerce.number().optional().nullable(),
   // Layanan Tambahan: ID layanan yang user centang (Pelayanan Wajib otomatis ikut, tidak perlu dikirim)
   // Checkbox layanan tambahan bisa menghasilkan string ID → coercion ke number
   layananTambahanIds: z.array(z.coerce.number()).optional(),

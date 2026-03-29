@@ -13,9 +13,9 @@ interface ProductHeadlineProps {
   slug?: string;
 }
 
-const ProductHeadline = ({ paketUmrahId = "1", slug: slugProp }: ProductHeadlineProps) => {
+const ProductHeadline = ({ paketUmrahId, slug: slugProp }: ProductHeadlineProps) => {
   const pathname = usePathname();
-  const { data } = useUmrahById(paketUmrahId);
+  const { data } = useUmrahById(paketUmrahId ?? "");
   const product = data?.data?.data;
 
   // Slug untuk link checkout: dari prop (halaman [slug]) atau dari pathname atau dari nama produk

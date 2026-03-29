@@ -83,6 +83,7 @@ const ContextForm = ({ isMitraContext = false }: ContextFormProps) => {
       kategoriPaket: "",
       paketTemplateId: undefined,
       negaraLiburan: [],
+      wisataHargaPaket: undefined,
       layananTambahanIds: [],
       komponen: {
         visa: false,
@@ -199,15 +200,13 @@ const ContextForm = ({ isMitraContext = false }: ContextFormProps) => {
   }, [userData, isUserLoading, form, isMitraContext]);
 
   useEffect(() => {
-    if (!api) {
-      return;
-    }
-
-    setApi(api);
-
-    api.on("select", () => {
-      setCurrentStep(api.selectedScrollSnap());
-    });
+    if (!api) return;
+    const syncStep = () => setCurrentStep(api.selectedScrollSnap());
+    syncStep();
+    api.on("select", syncStep);
+    return () => {
+      api.off("select", syncStep);
+    };
   }, [api]);
 
 
@@ -362,6 +361,11 @@ const ContextForm = ({ isMitraContext = false }: ContextFormProps) => {
     });
   };
 
+  const handlePrevious = () => {
+    api?.scrollPrev();
+    documentById<HTMLDivElement>("top")?.scrollIntoView({ behavior: "smooth" });
+  };
+
   return (
     <Screen className="py-14 pb-32" id="top">
       <Stepper currentStep={currentStep} steps={STEPS} />
@@ -373,13 +377,13 @@ const ContextForm = ({ isMitraContext = false }: ContextFormProps) => {
                 <PilgrimsForm onNext={handleNext} />
               </CarouselItem>
               <CarouselItem>
-                <JourneyForm onNext={handleNextPerjalanan} />
+                <JourneyForm onNext={handleNextPerjalanan} onBack={handlePrevious} />
               </CarouselItem>
               <CarouselItem>
-                <RequestProductServices onNext={handleNextService} />
+                <RequestProductServices onNext={handleNextService} onBack={handlePrevious} />
               </CarouselItem>
               <CarouselItem>
-                <Summary onSubmit={handleFinalSubmit} isPending={mutation.isPending} />
+                <Summary onSubmit={handleFinalSubmit} isPending={mutation.isPending} onBack={handlePrevious} />
               </CarouselItem>
             </CarouselContent>
           </Carousel>

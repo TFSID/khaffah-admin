@@ -23,6 +23,7 @@ import { useCheckoutUmrah, useUmrah } from "@/query/umrah";
 import { useMe } from "@/query/auth";
 import { documentById } from "@/lib/utils";
 import { productNameToSlug } from "@/lib/slug";
+import { packagesFromUmrahListQuery } from "@/lib/umrah-packages-from-response";
 import { toast } from "sonner";
 import Link from "next/link";
 
@@ -37,8 +38,16 @@ const ContextForm = () => {
   const { data: umrahData, isLoading: umrahLoading } = useUmrah();
   const { mutateAsync: submitPesan, isPending } = useCheckoutUmrah();
   const [api, setApi] = useState<CarouselApi>();
+  const [mounted, setMounted] = useState(false);
 
-  const packages = umrahData?.data?.data ?? [];
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const packages = useMemo(
+    () => packagesFromUmrahListQuery(umrahData),
+    [umrahData]
+  );
   const matchedBySlug = useMemo(
     () => (slug ? packages.find((pkg) => productNameToSlug(pkg.nama_paket) === slug) : undefined),
     [slug, packages]
@@ -206,7 +215,19 @@ const ContextForm = () => {
     // api.internalEngine().dragHandler.destroy();
   }, [api]);
 
+  if (!mounted) {
+    return (
+      <Screen className="sm:pb-14" id="top">
+        <div className="min-h-[50vh] flex items-center justify-center">
+          <p className="text-gray-500">Memuat...</p>
+        </div>
+      </Screen>
+    );
+  }
+
   if (slugNotFound) {
+    const backHref = isMitraCheckout ? "/mitra/buat-pesanan" : "/program-umrah";
+    const backLabel = isMitraCheckout ? "Kembali ke Daftar Paket" : "Lihat program umrah";
     return (
       <Screen className="sm:pb-14" id="top">
         <div className="min-h-[50vh] flex flex-col items-center justify-center px-4 py-12">
@@ -216,10 +237,10 @@ const ContextForm = () => {
               URL paket tidak valid atau paket tidak tersedia. Silakan pilih paket dari daftar.
             </p>
             <Link
-              href="/mitra/buat-pesanan"
+              href={backHref}
               className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl font-medium bg-khaffah-primary text-white hover:opacity-90"
             >
-              Kembali ke Daftar Paket
+              {backLabel}
             </Link>
           </div>
         </div>

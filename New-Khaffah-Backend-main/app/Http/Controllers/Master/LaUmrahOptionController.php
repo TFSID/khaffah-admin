@@ -215,6 +215,7 @@ class LaUmrahOptionController extends Controller
                 'city' => $h->kota ? $h->kota->nama_kota : '',
                 'stars' => (int) round((float) $h->bintang),
                 'distance' => $h->jarak_ke_masjid ?? '',
+                'layanan_hotel' => $h->layanan_hotel ?? null,
                 // harga hotel = harga kamar termurah
                 'price' => $minHarga !== null ? (float) $minHarga : null,
                 'images' => $fotos->isEmpty() ? [] : $fotos->toArray(),
@@ -303,6 +304,7 @@ class LaUmrahOptionController extends Controller
                 'distance' => $hotel->jarak_ke_masjid ?? '',
                 'address' => $hotel->alamat ?? '',
                 'description' => $hotel->deskripsi ?? '',
+                'layanan_hotel' => $hotel->layanan_hotel ?? null,
                 'price' => $minHarga !== null ? (float) $minHarga : null,
                 'photos' => $fotos,
                 'rooms' => $rooms,

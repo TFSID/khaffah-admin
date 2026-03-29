@@ -27,7 +27,53 @@ import { useEffect, useMemo, useState } from "react";
 import { parseNumberLoose } from "@/lib/utils";
 import type { SnapshotLayananItem } from "@/types/order";
 import { apiInstance } from "@/lib/axios";
-import { getOrderPaymentSummary } from "@/lib/orderPaymentSummary";
+import {
+  getOrderPaymentSummary,
+  type CostBreakdownGroup,
+  type CostBreakdownLine,
+} from "@/lib/orderPaymentSummary";
+
+const COST_GROUP_ORDER: CostBreakdownGroup[] = [
+  "akomodasi",
+  "layanan",
+  "wisata",
+  "lainnya",
+];
+
+const COST_GROUP_META: Record<
+  CostBreakdownGroup,
+  { title: string; hint?: string }
+> = {
+  akomodasi: {
+    title: "Akomodasi",
+    hint: "Perkiraan menginap dari pilihan hotel dan durasi program (hari inklusif).",
+  },
+  layanan: {
+    title: "Layanan",
+    hint: "Layanan wajib dan tambahan; dihitung dari harga katalog × satuan (per pax, per hari, dll.).",
+  },
+  wisata: {
+    title: "Plus liburan",
+    hint: "Tambahan jika Anda memilih paket wisata (Umrah Plus Liburan).",
+  },
+  lainnya: {
+    title: "Rincian",
+  },
+};
+
+function bucketCostBreakdown(lines: CostBreakdownLine[]) {
+  const buckets: Record<CostBreakdownGroup, CostBreakdownLine[]> = {
+    akomodasi: [],
+    layanan: [],
+    wisata: [],
+    lainnya: [],
+  };
+  for (const line of lines) {
+    const g = line.group ?? "lainnya";
+    buckets[g].push(line);
+  }
+  return buckets;
+}
 import { fetchAppSettings, getWhatsAppAdminNumber } from "@/lib/appSettings";
 
 interface OrderDetailProps {
@@ -147,7 +193,6 @@ const OrderDetail = ({
     .filter((p) => p.status === "verified")
     .reduce((sum, p) => sum + (Number(p.nominal_transfer) || 0), 0);
   const totalBiayaFromApi = parseNumberLoose(order.total_biaya);
-  const sisaTagihanValue = Math.max(0, totalBiayaFromApi - totalTerbayarVerified);
   const hasPendingPayment = listPembayaran.some((p) => p.status === "pending");
   const isWaitingVerification =
     hasPendingPayment ||
@@ -176,6 +221,19 @@ const OrderDetail = ({
   const summary = getOrderPaymentSummary(order, fallbackLayanan ?? null);
   const { duration, departureDate, returnDate, costBreakdown: costBreakdownFromSnapshot, totalBiaya: summaryTotalBiaya, jamaahCount: summaryJamaahCount, hargaPerPax: summaryHargaPerPax } = summary;
   const hasCostBreakdown = costBreakdownFromSnapshot.length > 0;
+
+  const isCustomUmrahRequest =
+    snap?.tipe === "umrah_custom" &&
+    typeof snap?.kategori_paket === "string" &&
+    !snap.kategori_paket.startsWith("Komponen");
+  /** Permintaan custom: total dari rincian (hotel + layanan + wisata, durasi inklusif) agar sama dengan admin & form */
+  const effectiveTotalBiaya =
+    isCustomUmrahRequest && summaryTotalBiaya > 0
+      ? summaryTotalBiaya
+      : totalBiayaFromApi > 0
+        ? totalBiayaFromApi
+        : summaryTotalBiaya;
+  const sisaTagihanValue = Math.max(0, effectiveTotalBiaya - totalTerbayarVerified);
 
   const isKomponenVisa = snap?.kategori_paket === "Komponen Visa";
   const dataVisa = snap?.data_visa as {
@@ -216,6 +274,40 @@ const OrderDetail = ({
     waktu_pemesanan?: string;
     harga_per_pax?: number;
     jumlah_jamaah?: number;
+    total?: number;
+  } | undefined;
+
+  const isKomponenMutawwif = snap?.kategori_paket === "Komponen Mutawwif";
+  const dataMutawwif = snap?.data_mutawwif as {
+    mutawwif_id?: number;
+    mutawwif_nama?: string;
+    jenis_kelamin?: string;
+    status_pernikahan?: string;
+    grade?: string;
+    foto_url?: string;
+    harga_per_hari?: number;
+    jumlah_hari?: number;
+    subtotal?: number;
+    total?: number;
+    waktu_pemesanan?: string;
+    catatan?: string;
+  } | undefined;
+
+  const isKomponenPerlengkapan = snap?.kategori_paket === "Komponen Perlengkapan";
+  const isKomponenHotel = snap?.kategori_paket === "Komponen Hotel";
+  const isKomponenWisataLiburan =
+    snap?.kategori_paket === "Komponen Wisata/Liburan" ||
+    (typeof snap?.kategori_paket === "string" &&
+      snap.kategori_paket.toLowerCase().includes("wisata/liburan"));
+  const dataWisata = snap?.data_wisata as {
+    nama_paket?: string;
+    durasi_hari?: number;
+    durasi_malam?: number;
+    harga_paket?: number;
+    deskripsi?: string;
+    itinerary?: string;
+    foto_url?: string | null;
+    waktu_pemesanan?: string;
     total?: number;
   } | undefined;
 
@@ -373,6 +465,150 @@ const OrderDetail = ({
               {!dataTiketPesawat.waktu_pemesanan && !dataTiketPesawat.maskapai_nama && dataTiketPesawat.jumlah_penumpang == null && (
                 <p className="text-12 text-gray-500">Detail tiket pesawat tidak diisi.</p>
               )}
+            </div>
+          </CardContent>
+        </Card>
+      ) : isKomponenMutawwif && dataMutawwif ? (
+        <Card className="bg-gray-50 border-none shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex flex-col md:flex-row gap-6">
+              <div className="flex items-start gap-4 flex-1">
+                <div className="w-16 h-16 rounded-lg border border-gray-200 bg-gray-100 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={dataMutawwif.foto_url || "/svg/guide.svg"}
+                    alt={dataMutawwif.mutawwif_nama || "Mutawwif"}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/svg/guide.svg";
+                    }}
+                  />
+                </div>
+                <div className="space-y-1">
+                  {dataMutawwif.mutawwif_nama && (
+                    <div className="text-14 font-bold text-gray-900">
+                      {dataMutawwif.mutawwif_nama}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2 text-11 text-gray-600">
+                    {dataMutawwif.grade && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium">
+                        {dataMutawwif.grade === "profesional" ? "Profesional" : dataMutawwif.grade === "junior" ? "Junior" : dataMutawwif.grade}
+                      </span>
+                    )}
+                    {dataMutawwif.jenis_kelamin && (
+                      <span>
+                        {dataMutawwif.jenis_kelamin === "perempuan"
+                          ? "Perempuan"
+                          : dataMutawwif.jenis_kelamin === "laki"
+                            ? "Laki-laki"
+                            : dataMutawwif.jenis_kelamin}
+                      </span>
+                    )}
+                    {dataMutawwif.status_pernikahan && (
+                      <span>
+                        ·{" "}
+                        {dataMutawwif.status_pernikahan === "lajang"
+                          ? "Lajang"
+                          : dataMutawwif.status_pernikahan === "menikah"
+                            ? "Menikah"
+                            : dataMutawwif.status_pernikahan === "janda"
+                              ? "Janda"
+                              : dataMutawwif.status_pernikahan === "duda"
+                                ? "Duda"
+                                : dataMutawwif.status_pernikahan === "lainnya"
+                                  ? "Lainnya"
+                                  : dataMutawwif.status_pernikahan}
+                      </span>
+                    )}
+                  </div>
+                  {dataMutawwif.catatan && (
+                    <p className="text-11 text-gray-500 mt-1">
+                      {dataMutawwif.catatan}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-12 flex-1">
+                {dataMutawwif.jumlah_hari != null && (
+                  <div>
+                    <span className="text-gray-500 block mb-0.5">Jumlah Hari</span>
+                    <span className="font-semibold text-gray-900">
+                      {dataMutawwif.jumlah_hari} hari
+                    </span>
+                  </div>
+                )}
+                {dataMutawwif.harga_per_hari != null && (
+                  <div>
+                    <span className="text-gray-500 block mb-0.5">Harga / hari</span>
+                    <span className="font-semibold text-gray-900">
+                      {formatCurrency(dataMutawwif.harga_per_hari)}
+                    </span>
+                  </div>
+                )}
+                {dataMutawwif.total != null && (
+                  <div>
+                    <span className="text-gray-500 block mb-0.5">Total</span>
+                    <span className="font-semibold text-gray-900">
+                      {formatCurrency(dataMutawwif.total)}
+                    </span>
+                  </div>
+                )}
+                {dataMutawwif.waktu_pemesanan && (
+                  <div>
+                    <span className="text-gray-500 block mb-0.5">Waktu Pemesanan</span>
+                    <span className="font-semibold text-gray-900">
+                      {formatDate(dataMutawwif.waktu_pemesanan)}{" "}
+                      {formatTime(dataMutawwif.waktu_pemesanan)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : isKomponenWisataLiburan && dataWisata ? (
+        <Card className="bg-gray-50 border-none shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-6 sm:gap-8">
+              {dataWisata.nama_paket && (
+                <div>
+                  <span className="text-12 text-gray-500 mb-1 block">Paket</span>
+                  <div className="text-14 font-bold text-gray-900">{dataWisata.nama_paket}</div>
+                </div>
+              )}
+              {(dataWisata.durasi_hari != null || dataWisata.durasi_malam != null) && (
+                <div>
+                  <span className="text-12 text-gray-500 mb-1 block">Durasi</span>
+                  <div className="text-14 font-bold text-gray-900">
+                    {dataWisata.durasi_hari != null ? `${dataWisata.durasi_hari} hari` : ""}
+                    {dataWisata.durasi_hari != null && dataWisata.durasi_malam != null ? " · " : ""}
+                    {dataWisata.durasi_malam != null ? `${dataWisata.durasi_malam} malam` : ""}
+                  </div>
+                </div>
+              )}
+              {dataWisata.harga_paket != null && dataWisata.harga_paket > 0 && (
+                <div>
+                  <span className="text-12 text-gray-500 mb-1 block">Harga paket</span>
+                  <div className="text-14 font-bold text-gray-900">
+                    {formatCurrency(dataWisata.harga_paket)}
+                  </div>
+                </div>
+              )}
+              {dataWisata.waktu_pemesanan && (
+                <div>
+                  <span className="text-12 text-gray-500 mb-1 block">Waktu Pemesanan</span>
+                  <div className="text-14 font-bold text-gray-900">
+                    {formatDate(dataWisata.waktu_pemesanan)} {formatTime(dataWisata.waktu_pemesanan)}
+                  </div>
+                </div>
+              )}
+              {!dataWisata.nama_paket &&
+                dataWisata.durasi_hari == null &&
+                dataWisata.durasi_malam == null &&
+                !dataWisata.waktu_pemesanan && (
+                  <p className="text-12 text-gray-500">Detail wisata/liburan tidak diisi.</p>
+                )}
             </div>
           </CardContent>
         </Card>
@@ -617,7 +853,7 @@ const OrderDetail = ({
             <div className="flex flex-col md:flex-row gap-4">
               <div className={cn(
                 "w-16 h-16 rounded-lg flex items-center justify-center flex-shrink-0",
-                isKomponenVisa ? "bg-teal-100 text-teal-600" : isKomponenBadalUmrah ? "bg-emerald-100 text-emerald-600" : isKomponenTiketPesawat ? "bg-sky-100 text-sky-600" : "bg-orange-100 text-orange-500"
+                isKomponenVisa ? "bg-teal-100 text-teal-600" : isKomponenBadalUmrah ? "bg-emerald-100 text-emerald-600" : isKomponenTiketPesawat ? "bg-sky-100 text-sky-600" : isKomponenWisataLiburan ? "bg-amber-100 text-amber-700" : "bg-orange-100 text-orange-500"
               )}>
                 {isKomponenVisa ? (
                   <FileCheck2 className="w-8 h-8" />
@@ -625,6 +861,8 @@ const OrderDetail = ({
                   <HandHeart className="w-8 h-8" />
                 ) : isKomponenTiketPesawat ? (
                   <Plane className="w-8 h-8" />
+                ) : isKomponenWisataLiburan ? (
+                  <Map className="w-8 h-8" />
                 ) : (
                   <Hotel className="w-8 h-8" />
                 )}
@@ -642,7 +880,9 @@ const OrderDetail = ({
                             ? dataBadalHaji.layanan_nama
                             : isKomponenTiketPesawat && dataTiketPesawat?.maskapai_nama
                               ? dataTiketPesawat.maskapai_nama
-                              : order.snapshot_produk?.nama_paket ?? "Paket Custom"}
+                              : isKomponenWisataLiburan && dataWisata?.nama_paket
+                                ? dataWisata.nama_paket
+                                : order.snapshot_produk?.nama_paket ?? "Paket Custom"}
                     </h4>
                     <p className="text-12 text-gray-500">
                       {productTypeLabel}
@@ -711,6 +951,13 @@ const OrderDetail = ({
                       className="bg-sky-50 hover:bg-sky-50 text-sky-700 font-normal gap-1 rounded-full px-3"
                     >
                       <Plane className="w-3 h-3" /> Komponen Tiket Pesawat
+                    </Badge>
+                  ) : isKomponenWisataLiburan ? (
+                    <Badge
+                      variant="secondary"
+                      className="bg-amber-50 hover:bg-amber-50 text-amber-800 font-normal gap-1 rounded-full px-3"
+                    >
+                      <Map className="w-3 h-3" /> Wisata / Liburan
                     </Badge>
                   ) : snap?.kategori_paket && String(snap.kategori_paket).startsWith("Komponen") ? (
                     <Badge
@@ -909,6 +1156,79 @@ const OrderDetail = ({
         </Card>
       )}
 
+      {/* Rincian Wisata / Liburan (mitra — Master Wisata) */}
+      {isKomponenWisataLiburan && dataWisata && (
+        <Card className="shadow-sm">
+          <CardContent className="p-4 md:p-6">
+            <h3 className="text-14 font-bold text-gray-900 mb-4 flex items-center gap-2">
+              <Map className="w-4 h-4 text-amber-600" /> Rincian Wisata / Liburan
+            </h3>
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-12">
+              {dataWisata.nama_paket && (
+                <>
+                  <dt className="text-gray-500">Nama paket</dt>
+                  <dd className="font-medium text-gray-900">{dataWisata.nama_paket}</dd>
+                </>
+              )}
+              {dataWisata.durasi_hari != null && (
+                <>
+                  <dt className="text-gray-500">Durasi (hari)</dt>
+                  <dd className="font-medium text-gray-900">{dataWisata.durasi_hari} hari</dd>
+                </>
+              )}
+              {dataWisata.durasi_malam != null && (
+                <>
+                  <dt className="text-gray-500">Durasi (malam)</dt>
+                  <dd className="font-medium text-gray-900">{dataWisata.durasi_malam} malam</dd>
+                </>
+              )}
+              {dataWisata.harga_paket != null && dataWisata.harga_paket > 0 && (
+                <>
+                  <dt className="text-gray-500">Harga paket</dt>
+                  <dd className="font-medium text-gray-900">{formatCurrency(dataWisata.harga_paket)}</dd>
+                </>
+              )}
+              {dataWisata.total != null && dataWisata.total > 0 && (
+                <>
+                  <dt className="text-gray-500">Total</dt>
+                  <dd className="font-semibold text-gray-900">{formatCurrency(dataWisata.total)}</dd>
+                </>
+              )}
+              {dataWisata.waktu_pemesanan && (
+                <>
+                  <dt className="text-gray-500">Waktu pemesanan</dt>
+                  <dd className="font-medium text-gray-900">
+                    {formatDate(dataWisata.waktu_pemesanan)} {formatTime(dataWisata.waktu_pemesanan)}
+                  </dd>
+                </>
+              )}
+            </dl>
+            {dataWisata.deskripsi?.trim() && (
+              <div className="mt-4 pt-4 border-t border-gray-100">
+                <p className="text-11 font-semibold text-gray-600 mb-1">Deskripsi</p>
+                <p className="text-12 text-gray-800 whitespace-pre-wrap">{dataWisata.deskripsi}</p>
+              </div>
+            )}
+            {dataWisata.itinerary?.trim() && (
+              <div className="mt-4 pt-4 border-t border-gray-100">
+                <p className="text-11 font-semibold text-gray-600 mb-1">Itinerary</p>
+                <p className="text-12 text-gray-800 whitespace-pre-wrap">{dataWisata.itinerary}</p>
+              </div>
+            )}
+            {dataWisata.foto_url?.trim() && (
+              <div className="mt-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={dataWisata.foto_url}
+                  alt={dataWisata.nama_paket || "Wisata"}
+                  className="max-h-48 rounded-lg border border-gray-200 object-cover"
+                />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Rincian Badal Haji (hanya untuk Komponen Badal Haji) */}
       {isKomponenBadalHaji && dataBadalHaji && (
         <Card className="shadow-sm">
@@ -952,8 +1272,13 @@ const OrderDetail = ({
         </Card>
       )}
 
-      {/* Rincian Paket Umrah: untuk semua pesanan non-visa, non-badal-umrah, non-badal-haji, non-tiket (paket umrah / hotel / LA). */}
-      {!isKomponenVisa && !isKomponenBadalUmrah && !isKomponenBadalHaji && !isKomponenTiketPesawat && (
+      {/* Rincian Paket Umrah: tampil untuk paket umrah / LA, dan Komponen Hotel. Tidak tampil untuk Komponen lain (Visa/Badal/Tiket/Perlengkapan, dll). */}
+      {!isKomponenVisa &&
+        !isKomponenBadalUmrah &&
+        !isKomponenBadalHaji &&
+        !isKomponenTiketPesawat &&
+        !isKomponenWisataLiburan &&
+        (!String(snap?.kategori_paket ?? "").startsWith("Komponen") || isKomponenHotel) && (
         <Card className="shadow-sm">
           <CardContent className="p-4 md:p-6">
             <h3 className="text-14 font-bold text-gray-900 mb-4 flex items-center gap-2">
@@ -1071,8 +1396,8 @@ const OrderDetail = ({
         </Card>
       )}
 
-      {/* Jemaah List — sembunyikan untuk Komponen Visa, Badal Umrah, Badal Haji, Tiket Pesawat (biasanya tanpa data jemaah) */}
-      {!isKomponenVisa && !isKomponenBadalUmrah && !isKomponenBadalHaji && !isKomponenTiketPesawat && (
+      {/* Jemaah List — sembunyikan untuk komponen yang umumnya tanpa data jemaah */}
+      {!isKomponenVisa && !isKomponenBadalUmrah && !isKomponenBadalHaji && !isKomponenTiketPesawat && !isKomponenWisataLiburan && (!String(snap?.kategori_paket ?? "").startsWith("Komponen") || isKomponenHotel) && (
       <Card className="shadow-sm">
         <CardContent className="p-0">
           <div className="p-4 md:p-6 flex justify-between items-center">
@@ -1128,7 +1453,7 @@ const OrderDetail = ({
       )}
 
       {/* Payment Details: hanya tampil jika pesanan memang menggunakan pembayaran dan ada total biaya */}
-      {order.is_with_payment && totalBiayaFromApi > 0 && (
+      {order.is_with_payment && effectiveTotalBiaya > 0 && (
         <Card id="rincian-pembayaran" className="shadow-sm scroll-mt-4">
           <CardContent className="p-6">
             <h3 className="text-14 font-bold text-gray-900 mb-4">
@@ -1140,20 +1465,193 @@ const OrderDetail = ({
 
             {(() => {
               const sisaTagihan = sisaTagihanValue;
+              const costBuckets = bucketCostBreakdown(costBreakdownFromSnapshot);
+              const useGroupedEstimateUX =
+                isCustomUmrahRequest && hasCostBreakdown;
+
+              const renderCostLine = (item: CostBreakdownLine, idx: number) => (
+                <div
+                  key={`${item.label}-${idx}`}
+                  className="rounded-md border border-gray-100 bg-white/90 px-3 py-2"
+                >
+                  <div className="flex justify-between gap-3 text-gray-800">
+                    <span className="min-w-0 flex-1 font-medium leading-snug">
+                      {item.label}
+                    </span>
+                    <span className="shrink-0 font-semibold tabular-nums">
+                      {formatCurrency(item.value)}
+                    </span>
+                  </div>
+                  {item.detail ? (
+                    <p className="text-11 text-gray-500 mt-1 leading-relaxed break-words">
+                      {item.detail}
+                    </p>
+                  ) : null}
+                </div>
+              );
+
               return (
-                <div className="space-y-3 text-12 md:text-14">
-                  <div className="flex justify-between text-gray-700">
-                    <span>Harga per pax</span>
-                    <span>{formatCurrency(summaryHargaPerPax)}</span>
+                <div className="space-y-4 text-12 md:text-14">
+                  {!useGroupedEstimateUX && (
+                    <>
+                      <div className="flex justify-between text-gray-700">
+                        <span>
+                          {isKomponenPerlengkapan
+                            ? "Harga / item"
+                            : isKomponenMutawwif
+                              ? "Harga / hari"
+                              : isKomponenWisataLiburan
+                                ? "Harga paket"
+                                : "Harga per pax"}
+                        </span>
+                        <span className="tabular-nums">
+                          {formatCurrency(summaryHargaPerPax)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-gray-700">
+                        <span>
+                          {isKomponenPerlengkapan
+                            ? "Jumlah Pesanan"
+                            : isKomponenMutawwif
+                              ? "Jumlah Hari"
+                              : isKomponenWisataLiburan
+                                ? "Durasi program"
+                                : isKomponenVisa
+                                  ? "Jumlah Visa"
+                                  : isKomponenBadalUmrah
+                                    ? "Jumlah Jamaah"
+                                    : isKomponenTiketPesawat
+                                      ? "Jumlah Penumpang"
+                                      : "Jumlah Jemaah"}
+                        </span>
+                        <span>
+                          {isKomponenWisataLiburan ? summary.duration : summaryJamaahCount}{" "}
+                          {isKomponenPerlengkapan
+                            ? "item"
+                            : isKomponenMutawwif
+                              ? "hari"
+                              : isKomponenWisataLiburan
+                                ? "hari"
+                                : isKomponenVisa
+                                  ? "visa"
+                                  : isKomponenBadalUmrah
+                                    ? "jamaah"
+                                    : isKomponenTiketPesawat
+                                      ? "penumpang"
+                                      : "orang"}
+                        </span>
+                      </div>
+                      <Separator className="my-2" />
+                    </>
+                  )}
+
+                  {useGroupedEstimateUX && (
+                    <>
+                      <div className="rounded-lg border border-amber-200/80 bg-amber-50/90 px-3 py-2.5 text-11 md:text-12 text-amber-950 flex gap-2">
+                        <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                        <p>
+                          <span className="font-semibold">Ini perkiraan.</span>{" "}
+                          Harga final dapat dikonfirmasi ulang oleh tim setelah
+                          pemesanan (ketersediaan hotel, musim, dan layanan).
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-gray-50 px-3 py-3 space-y-1.5">
+                        <p className="text-11 font-semibold uppercase tracking-wide text-gray-500">
+                          Ringkasan pesanan
+                        </p>
+                        <p className="text-gray-800 leading-relaxed">
+                          <span className="text-gray-600">Durasi: </span>
+                          <span className="font-semibold">{duration} hari</span>
+                          <span className="text-gray-500">
+                            {" "}
+                            ({formatDate(departureDate.toISOString())} –{" "}
+                            {formatDate(returnDate.toISOString())})
+                          </span>
+                        </p>
+                        <p className="text-gray-800">
+                          <span className="text-gray-600">Jumlah jemaah: </span>
+                          <span className="font-semibold">
+                            {summaryJamaahCount} orang
+                          </span>
+                        </p>
+                      </div>
+                    </>
+                  )}
+
+                  {hasCostBreakdown ? (
+                    <div className="space-y-3">
+                      <p className="text-11 font-semibold uppercase tracking-wide text-gray-500">
+                        {useGroupedEstimateUX
+                          ? "Rincian perkiraan biaya"
+                          : "Rincian biaya"}
+                      </p>
+                      {useGroupedEstimateUX ? (
+                        <div className="space-y-5">
+                          {COST_GROUP_ORDER.map((gKey) => {
+                            const items = costBuckets[gKey];
+                            if (items.length === 0) return null;
+                            const meta = COST_GROUP_META[gKey];
+                            return (
+                              <div key={gKey}>
+                                <p className="text-13 font-bold text-gray-900">
+                                  {meta.title}
+                                </p>
+                                {meta.hint ? (
+                                  <p className="text-11 text-gray-500 mt-0.5 mb-2 leading-relaxed">
+                                    {meta.hint}
+                                  </p>
+                                ) : null}
+                                <div className="space-y-2 mt-1.5">
+                                  {items.map((item, idx) =>
+                                    renderCostLine(item, idx)
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {costBreakdownFromSnapshot.map((item, idx) =>
+                            renderCostLine(item, idx)
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
+
+                  {hasCostBreakdown ? <Separator className="my-2" /> : null}
+
+                  <div className="flex justify-between items-baseline gap-3">
+                    <span className="text-16 font-bold text-gray-900">
+                      {useGroupedEstimateUX
+                        ? "Total perkiraan"
+                        : "Total Harga"}
+                    </span>
+                    <span
+                      className={cn(
+                        "text-18 font-bold tabular-nums",
+                        isUnpaid ? "text-orange-500" : "text-yellow-600"
+                      )}
+                    >
+                      {formatCurrency(effectiveTotalBiaya)}
+                    </span>
                   </div>
-                  <div className="flex justify-between text-gray-700">
-                    <span>{isKomponenVisa ? "Jumlah Visa" : isKomponenBadalUmrah ? "Jumlah Jamaah" : isKomponenTiketPesawat ? "Jumlah Penumpang" : "Jumlah Jemaah"}</span>
-                    <span>{summaryJamaahCount} {isKomponenVisa ? "visa" : isKomponenBadalUmrah ? "jamaah" : isKomponenTiketPesawat ? "penumpang" : "orang"}</span>
-                  </div>
+
+                  {useGroupedEstimateUX && summaryJamaahCount > 0 ? (
+                    <p className="text-11 text-gray-500 leading-relaxed">
+                      Setara sekitar{" "}
+                      <span className="font-medium text-gray-700 tabular-nums">
+                        {formatCurrency(summaryHargaPerPax)}
+                      </span>{" "}
+                      per jemaah (pembagian rata dari total rincian di atas, bukan
+                      harga paket tetap per orang).
+                    </p>
+                  ) : null}
 
                   <Separator className="my-4" />
 
-                  <div className="mt-4 pt-2 space-y-1">
+                  <div className="space-y-1">
                     <div className="flex justify-between font-medium">
                       <span className="text-gray-900">Metode Pembayaran</span>
                       <span className="text-gray-900 font-bold">Transfer Bank</span>
@@ -1194,53 +1692,25 @@ const OrderDetail = ({
                     )}
                     {totalTerbayarVerified > 0 && (
                       <div className="flex justify-between font-medium mt-2">
-                        <span className="text-gray-900">Total Pembayaran Dikonfirmasi</span>
-                        <span className="font-bold text-green-700">
+                        <span className="text-gray-900">
+                          Total Pembayaran Dikonfirmasi
+                        </span>
+                        <span className="font-bold text-green-700 tabular-nums">
                           {formatCurrency(totalTerbayarVerified)}
                         </span>
                       </div>
                     )}
                     <div className="flex justify-between font-medium mt-2">
                       <span className="text-gray-900">Sisa Tagihan</span>
-                      <span className={cn("font-bold", sisaTagihan <= 0 ? "text-green-700" : "text-gray-900")}>
+                      <span
+                        className={cn(
+                          "font-bold tabular-nums",
+                          sisaTagihan <= 0 ? "text-green-700" : "text-gray-900"
+                        )}
+                      >
                         {sisaTagihan <= 0 ? "Lunas" : formatCurrency(sisaTagihan)}
                       </span>
                     </div>
-                  </div>
-
-                  {hasCostBreakdown ? (
-                    <>
-                      <Separator className="my-4" />
-                      <div className="space-y-2 pl-0">
-                        <p className="text-gray-500 text-12 mb-2">Rincian biaya</p>
-                        {costBreakdownFromSnapshot.map((item, idx) => (
-                          <div key={idx} className="flex flex-col gap-0.5">
-                            <div className="flex justify-between text-gray-700">
-                              <span>{item.label}</span>
-                              <span>{formatCurrency(item.value)}</span>
-                            </div>
-                            {item.detail ? (
-                              <p className="text-11 text-gray-500 pl-0 truncate max-w-full" title={item.detail}>
-                                {item.detail}
-                              </p>
-                            ) : null}
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  ) : null}
-
-                  <Separator className="my-4" />
-                  <div className="flex justify-between items-center">
-                    <span className="text-16 font-bold text-gray-900">Total Harga</span>
-                    <span
-                      className={cn(
-                        "text-18 font-bold",
-                        isUnpaid ? "text-orange-500" : "text-yellow-600"
-                      )}
-                    >
-                      {formatCurrency(totalBiayaFromApi > 0 ? totalBiayaFromApi : summaryTotalBiaya)}
-                    </span>
                   </div>
                 </div>
               );

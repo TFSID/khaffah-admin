@@ -214,6 +214,15 @@ class ModulAplikasiSeeder extends Seeder
                 'fa_icon_class' => 'fa-solid fa-percent',
             ],
             [
+                'modul_id' => $dataMaster,
+                'is_active' => true,
+                'urutan' => 6,
+                'nama_sub_modul' => 'Master Wisata',
+                'url' => '/Paket/Master-Wisata',
+                'icon_id' => null,
+                'fa_icon_class' => 'fa-solid fa-suitcase-rolling',
+            ],
+            [
                 'modul_id' => $paket,
                 'is_active' => true,
                 'urutan' => 1,

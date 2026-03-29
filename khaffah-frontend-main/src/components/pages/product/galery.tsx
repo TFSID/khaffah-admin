@@ -1,14 +1,23 @@
 "use client";
 import Screen from "@/components/layout/screen";
 import { useUmrahById } from "@/query/umrah";
+import { getApiBaseUrl } from "@/lib/axios";
 import Image from "next/image";
 
 interface ProductGaleryProps {
   paketUmrahId?: string | number;
 }
 
-const ProductGalery = ({ paketUmrahId = "1" }: ProductGaleryProps) => {
-  const { data } = useUmrahById(paketUmrahId);
+function fotoPaketSrc(urlFoto: string): string {
+  if (!urlFoto) return "";
+  if (urlFoto.startsWith("http")) return urlFoto;
+  const base = getApiBaseUrl().replace(/\/+$/, "");
+  const path = urlFoto.replace(/^\//, "");
+  return `${base}/storage/${path}`;
+}
+
+const ProductGalery = ({ paketUmrahId }: ProductGaleryProps) => {
+  const { data } = useUmrahById(paketUmrahId ?? "");
   const photos = data?.data?.data?.foto_paket || [];
 
   return (
@@ -22,7 +31,7 @@ const ProductGalery = ({ paketUmrahId = "1" }: ProductGaleryProps) => {
               fill
               unoptimized
               className="object-cover object-center"
-              src={`${process.env.NEXT_PUBLIC_API}/storage/${photos[0].url_foto}`}
+              src={fotoPaketSrc(photos[0].url_foto)}
               alt="main_image"
             />
           )}
@@ -41,7 +50,7 @@ const ProductGalery = ({ paketUmrahId = "1" }: ProductGaleryProps) => {
                   fill
                   unoptimized
                   className="object-cover object-center"
-                  src={`${process.env.NEXT_PUBLIC_API}/storage/${item.url_foto}`}
+                  src={fotoPaketSrc(item.url_foto)}
                   alt={`image_${idx + 2}`}
                 />
               )}

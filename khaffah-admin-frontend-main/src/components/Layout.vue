@@ -388,6 +388,8 @@ const extraSistemAdminMenus = [
 const extraDataMasterMenus = [
   { sub_modul_id: 'master-rekening', nama_sub_modul: 'Master Rekening', url: '/Paket/Master-Rekening', icon_class: 'fa-solid fa-university' },
   { sub_modul_id: 'master-visa', nama_sub_modul: 'Master Visa', url: '/Paket/Master-Visa', icon_class: 'fa-solid fa-passport' },
+  { sub_modul_id: 'master-perlengkapan', nama_sub_modul: 'Master Perlengkapan', url: '/Paket/Master-Perlengkapan', icon_class: 'fa-solid fa-box-open' },
+  { sub_modul_id: 'master-mutawwif', nama_sub_modul: 'Master Mutawwif', url: '/Paket/Master-Mutawwif', icon_class: 'fa-solid fa-user-tie' },
   { sub_modul_id: 'master-badal-umrah', nama_sub_modul: 'Master Badal Umrah', url: '/Paket/Master-Badal-Umrah', icon_class: 'fa-solid fa-hand-holding-heart' },
   { sub_modul_id: 'master-badal-haji', nama_sub_modul: 'Master Badal Haji', url: '/Paket/Master-Badal-Haji', icon_class: 'fa-solid fa-mosque' },
   { sub_modul_id: 'master-la-umrah', nama_sub_modul: 'Master LA Umrah', url: '/Paket/Master-LA-Umrah', icon_class: 'fa-solid fa-list-check' },
@@ -405,6 +407,8 @@ const komponenModule = {
     { sub_modul_id: 'komponen-badal-umrah', nama_sub_modul: 'Badal Umrah', url: '/Daftar-Transaksi/Transaksi-Komponen?filter=Komponen Badal Umrah' },
     { sub_modul_id: 'komponen-tiket', nama_sub_modul: 'Tiket Pesawat', url: '/Daftar-Transaksi/Transaksi-Komponen?filter=Komponen Tiket Pesawat' },
     { sub_modul_id: 'komponen-badal', nama_sub_modul: 'Badal Haji', url: '/Daftar-Transaksi/Transaksi-Komponen?filter=Komponen Badal Haji' },
+    { sub_modul_id: 'komponen-perlengkapan', nama_sub_modul: 'Perlengkapan', url: '/Daftar-Transaksi/Transaksi-Komponen?filter=Komponen Perlengkapan' },
+    { sub_modul_id: 'komponen-mutawwif', nama_sub_modul: 'Mutawwif', url: '/Daftar-Transaksi/Transaksi-Komponen?filter=Komponen Mutawwif' },
   ],
 }
 // Urutan modul sidebar agar rapi dan berkelompok

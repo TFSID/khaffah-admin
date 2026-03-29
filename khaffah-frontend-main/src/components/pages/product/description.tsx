@@ -6,8 +6,8 @@ interface ProductDescriptionProps {
   paketUmrahId?: string | number;
 }
 
-const ProductDescription = ({ paketUmrahId = "1" }: ProductDescriptionProps) => {
-  const { data } = useUmrahById(paketUmrahId);
+const ProductDescription = ({ paketUmrahId }: ProductDescriptionProps) => {
+  const { data } = useUmrahById(paketUmrahId ?? "");
   const product = data?.data?.data;
   return (
     <Screen className="px-4 md:px-0">

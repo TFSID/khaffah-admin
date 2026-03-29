@@ -33,13 +33,19 @@ const PilgrimsForm = ({ onNext }: PilgrimsFormProps) => {
   const form = useFormContext<RequestProduct>();
   const clientState = useWatch({ control: form.control, name: "client.state" });
   const clientCity = useWatch({ control: form.control, name: "client.city" });
+  const kategoriPaket = useWatch({ control: form.control, name: "kategoriPaket" });
+  const isPlusLiburan = kategoriPaket === "Umrah Plus Liburan";
 
   return (
     <div className="sm:space-y-6">
       <div className="p-4 sm:p-0">
         <Header
           title="Isi Data Jemaah"
-          description="Silakan lengkapi data jemaah dengan benar dan sesuai dokumen resmi. Data ini akan digunakan untuk e-tiket dan proses keberangkatan."
+          description={
+            isPlusLiburan
+              ? "Permintaan Umrah Plus Liburan: lengkapi data jemaah sesuai dokumen. Data dipakai untuk e-tiket, akomodasi, dan rangkaian liburan tambahan."
+              : "Silakan lengkapi data jemaah dengan benar dan sesuai dokumen resmi. Data ini akan digunakan untuk e-tiket dan proses keberangkatan."
+          }
         />
       </div>
       <Card className="rounded-none md:rounded-2xl">

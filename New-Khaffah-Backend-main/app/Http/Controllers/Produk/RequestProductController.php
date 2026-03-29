@@ -49,10 +49,12 @@ class RequestProductController extends Controller
             'arrivalAirport' => 'nullable|string',
             'namaMaskapai' => 'nullable|string',
             'additionalDestination' => 'nullable|string',
+            'kategoriPaket' => 'nullable|string|max:255',
+            'wisataHargaPaket' => 'nullable|numeric|min:0',
             'tipePaket' => 'nullable|string|in:umrah_custom,la_custom',
             'paketTemplateId' => 'nullable|integer',
             'negaraLiburan' => 'nullable|array',
-            'negaraLiburan.*' => 'nullable|string|max:100',
+            'negaraLiburan.*' => 'nullable|string|max:150',
             'layananTambahanIds' => 'nullable|array',
             'layananTambahanIds.*' => 'nullable|integer',
             'komponen' => 'nullable|array',
@@ -64,6 +66,10 @@ class RequestProductController extends Controller
             'data_badal_haji' => 'nullable|array',
             'totalBiayaTiketPesawat' => 'nullable|numeric|min:0',
             'data_tiket_pesawat' => 'nullable|array',
+            'totalBiayaPerlengkapan' => 'nullable|numeric|min:0',
+            'data_perlengkapan' => 'nullable|array',
+            'totalBiayaMutawwif' => 'nullable|numeric|min:0',
+            'data_mutawwif' => 'nullable|array',
             'dibuat_sebagai_mitra' => 'nullable|boolean',
         ]);
 
@@ -121,6 +127,7 @@ class RequestProductController extends Controller
                 ],
                 'additionalDestination' => $request->input('additionalDestination'),
                 'negara_liburan' => $request->input('negaraLiburan'),
+                'wisata_harga_perkiraan' => $request->input('wisataHargaPaket'),
                 'layanan_tambahan_ids' => $request->input('layananTambahanIds'), // ID layanan tambahan yang user centang
                 'komponen' => $request->input('komponen'),
             ];
@@ -133,6 +140,8 @@ class RequestProductController extends Controller
             $isKomponenBadalUmrah = $kategoriPaketRaw === 'Komponen Badal Umrah';
             $isKomponenBadalHaji = $kategoriPaketRaw === 'Komponen Badal Haji';
             $isKomponenTiketPesawat = $kategoriPaketRaw === 'Komponen Tiket Pesawat';
+            $isKomponenPerlengkapan = $kategoriPaketRaw === 'Komponen Perlengkapan';
+            $isKomponenMutawwif = $kategoriPaketRaw === 'Komponen Mutawwif';
             if ($isKomponenVisa) {
                 $snapshot['data_visa'] = $request->input('data_visa', []);
             }
@@ -144,6 +153,12 @@ class RequestProductController extends Controller
             }
             if ($isKomponenTiketPesawat) {
                 $snapshot['data_tiket_pesawat'] = $request->input('data_tiket_pesawat', []);
+            }
+            if ($isKomponenPerlengkapan) {
+                $snapshot['data_perlengkapan'] = $request->input('data_perlengkapan', []);
+            }
+            if ($isKomponenMutawwif) {
+                $snapshot['data_mutawwif'] = $request->input('data_mutawwif', []);
             }
             $layananWajib = [];
             if (! $isKomponenOnly) {
@@ -199,7 +214,8 @@ class RequestProductController extends Controller
             $ret = $request->input('returnDate');
             $depDate = $dep ? new \DateTime($dep) : new \DateTime();
             $retDate = $ret ? new \DateTime($ret) : (clone $depDate)->modify('+9 days');
-            $duration = max((int) $depDate->diff($retDate)->format('%a') ?: 9, 1);
+            // Selaras dengan frontend (date-fns differenceInCalendarDays + 1): hitung hari inklusif program
+            $duration = max((int) $depDate->diff($retDate)->format('%a') + 1, 1);
 
             $dataHotel = $snapshot['data_hotel'] ?? [];
             $roomDetails = $dataHotel['room_details'] ?? null;
@@ -243,7 +259,13 @@ class RequestProductController extends Controller
                 $totalLayanan += $toLayananValue($lt);
             }
 
-            $totalBiayaOrder = $totalHotel + $totalLayanan;
+            $wisataHargaSatuan = (float) ($request->input('wisataHargaPaket') ?? 0);
+            $totalWisata = 0;
+            if ($wisataHargaSatuan > 0 && is_string($kategoriPaketRaw) && $kategoriPaketRaw === 'Umrah Plus Liburan') {
+                $totalWisata = $wisataHargaSatuan * $jamaahCount;
+            }
+
+            $totalBiayaOrder = $totalHotel + $totalLayanan + $totalWisata;
             if ($isKomponenVisa) {
                 $totalBiayaOrder = (float) $request->input('totalBiayaVisa', 0);
             }
@@ -256,9 +278,18 @@ class RequestProductController extends Controller
             if ($isKomponenTiketPesawat) {
                 $totalBiayaOrder = (float) $request->input('totalBiayaTiketPesawat', 0);
             }
+            if ($isKomponenPerlengkapan) {
+                $totalBiayaOrder = (float) $request->input('totalBiayaPerlengkapan', 0);
+            }
+            if ($isKomponenMutawwif) {
+                $totalBiayaOrder = (float) $request->input('totalBiayaMutawwif', 0);
+            }
             if ($totalBiayaOrder > 0) {
                 $snapshot['totalBiaya'] = $totalBiayaOrder;
                 $snapshot['total_biaya_order'] = $totalBiayaOrder;
+            }
+            if ($totalWisata > 0) {
+                $snapshot['wisata_total_perkiraan'] = $totalWisata;
             }
 
             $transaksi = Transaksi::create([

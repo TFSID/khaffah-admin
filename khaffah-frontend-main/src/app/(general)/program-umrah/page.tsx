@@ -2,15 +2,14 @@
 import { useState, useMemo } from 'react';
 import { useUmrah } from "@/query/umrah";
 import { UmrahPackage } from "@/typing/umrah-package-list";
-import { Product } from "@/components/pages/umrah/product";
 import { getApiBaseUrl } from "@/lib/axios";
 
 import UmrahBanner from "@/components/pages/umrah/banner";
-import UmrahProduct from "@/components/pages/umrah/product";
+import UmrahProduct, { type Product } from "@/components/pages/umrah/product";
 import UmrahFilter from "@/components/pages/umrah/filter";
 
 const UmrahPage = () => {
-  const { data, isLoading, error } = useUmrah();
+  const { data, isLoading } = useUmrah();
   const [activeFilter, setActiveFilter] = useState('Semua');
 
   // Extract packages from API response (backend: { data: [...] } atau { data: { data: [...] } })
@@ -83,7 +82,7 @@ const UmrahPage = () => {
       />
       <UmrahProduct 
         products={filteredProducts} 
-        isLoading={isLoading || !!error} 
+        isLoading={isLoading} 
       />
     </>
   );
