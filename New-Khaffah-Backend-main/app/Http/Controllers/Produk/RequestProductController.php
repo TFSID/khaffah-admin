@@ -8,6 +8,7 @@ use App\Models\LayananPaketRequest;
 use App\Models\StatusPembayaran;
 use App\Models\StatusTransaksi;
 use App\Models\Transaksi;
+use App\Support\FonnteOrderNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -318,6 +319,8 @@ class RequestProductController extends Controller
             ]);
 
             DB::commit();
+
+            FonnteOrderNotification::dispatchForTransaksi($transaksi->id);
 
             return response()->json([
                 'status' => true,

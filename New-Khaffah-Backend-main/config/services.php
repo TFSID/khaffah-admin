@@ -42,4 +42,16 @@ return [
         'redirect'      => env('GOOGLE_REDIRECT_URI') ?: (rtrim(config('app.url'), '/') . '/api/auth/google/callback'),
     ],
 
+    /*
+    | Notifikasi order baru ke WhatsApp admin (Fonnte).
+    | Token & nomor utama: Pengaturan Aplikasi (admin). ENV di bawah = fallback / override darurat.
+    */
+    'fonnte' => [
+        'token' => env('FONNTE_TOKEN'),
+        'enabled' => filter_var(env('FONNTE_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'admin_target' => env('FONNTE_ADMIN_TARGET'),
+        'send_url' => env('FONNTE_SEND_URL', 'https://api.fonnte.com/send'),
+        'timeout' => (int) env('FONNTE_TIMEOUT', 15),
+    ],
+
 ];

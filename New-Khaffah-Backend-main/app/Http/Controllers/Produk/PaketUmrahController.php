@@ -12,6 +12,7 @@ use App\Models\JenisTransaksi;
 use App\Models\StatusPembayaran;
 use App\Models\StatusTransaksi;
 use App\Models\PembayaranTransaksi;
+use App\Support\FonnteOrderNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -953,6 +954,8 @@ class PaketUmrahController extends Controller
             ]);
 
             DB::commit();
+
+            FonnteOrderNotification::dispatchForTransaksi($transaksi->id);
 
             return response()->json([
                 'status' => true,

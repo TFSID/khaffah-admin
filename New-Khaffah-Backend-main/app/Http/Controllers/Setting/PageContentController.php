@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Setting;
 use App\Http\Controllers\Controller;
 use App\Models\PageContent;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 
 class PageContentController extends Controller
 {
@@ -255,16 +256,21 @@ class PageContentController extends Controller
             'whatsapp_admin' => '6289677771070',
             'harga_visa' => 2000000,
             'harga_visa_transportasi' => 2500000,
+            'fonnte_enabled' => true,
+            'fonnte_notification_phone' => '',
         ];
     }
 
     /**
      * Public API: get app settings for frontend (no auth).
+     * Tidak mengekspos konfigurasi Fonnte (termasuk token).
      */
     public function getAppSettings()
     {
         $row = PageContent::where('slug', self::SLUG_APP_SETTINGS)->first();
         $content = $row && is_array($row->content) ? array_merge(self::defaultAppSettings(), $row->content) : self::defaultAppSettings();
+        $content = $this->stripFonnteKeysForPublic($content);
+
         return response()->json([
             'status' => true,
             'message' => 'OK',
@@ -279,10 +285,12 @@ class PageContentController extends Controller
     {
         $row = PageContent::where('slug', self::SLUG_APP_SETTINGS)->first();
         $content = $row && is_array($row->content) ? array_merge(self::defaultAppSettings(), $row->content) : self::defaultAppSettings();
+        $payload = $this->appSettingsForAdminResponse($content);
+
         return response()->json([
             'status' => true,
             'message' => 'OK',
-            'data' => $content,
+            'data' => $payload,
         ], 200);
     }
 
@@ -295,32 +303,143 @@ class PageContentController extends Controller
             'whatsapp_admin' => 'nullable|string|max:20',
             'harga_visa' => 'nullable|numeric|min:0',
             'harga_visa_transportasi' => 'nullable|numeric|min:0',
+            'fonnte_enabled' => 'nullable|boolean',
+            'fonnte_notification_phone' => 'nullable|string|max:30',
+            'fonnte_token' => 'nullable|string|max:512',
         ]);
         $defaults = self::defaultAppSettings();
         $row = PageContent::where('slug', self::SLUG_APP_SETTINGS)->first();
         $existing = $row && is_array($row->content) ? $row->content : [];
         $content = array_merge($defaults, $existing);
-        foreach ($validated as $key => $value) {
-            if ($value !== null && $value !== '') {
-                $content[$key] = $key === 'harga_visa' || $key === 'harga_visa_transportasi'
-                    ? (int) round((float) $value)
-                    : $value;
+
+        foreach (['whatsapp_admin', 'harga_visa', 'harga_visa_transportasi'] as $key) {
+            if (! array_key_exists($key, $validated)) {
+                continue;
+            }
+            $value = $validated[$key];
+            if ($value === null || $value === '') {
+                continue;
+            }
+            $content[$key] = ($key === 'harga_visa' || $key === 'harga_visa_transportasi')
+                ? (int) round((float) $value)
+                : $value;
+        }
+
+        if (array_key_exists('fonnte_enabled', $validated)) {
+            $content['fonnte_enabled'] = filter_var($validated['fonnte_enabled'], FILTER_VALIDATE_BOOLEAN);
+        }
+
+        if (array_key_exists('fonnte_notification_phone', $validated)) {
+            $ph = trim((string) ($validated['fonnte_notification_phone'] ?? ''));
+            if ($ph === '') {
+                $content['fonnte_notification_phone'] = '';
+            } else {
+                $content['fonnte_notification_phone'] = $this->normalizeWa62($ph);
             }
         }
-        // Normalize: hanya angka untuk wa.me (hilangkan +, spasi, strip 0 depan jadi 62)
-        if (!empty($content['whatsapp_admin'])) {
-            $content['whatsapp_admin'] = preg_replace('/\D/', '', $content['whatsapp_admin']);
-            if (str_starts_with($content['whatsapp_admin'], '0')) {
-                $content['whatsapp_admin'] = '62' . substr($content['whatsapp_admin'], 1);
-            } elseif (!str_starts_with($content['whatsapp_admin'], '62')) {
-                $content['whatsapp_admin'] = '62' . $content['whatsapp_admin'];
-            }
+
+        $newToken = trim((string) ($validated['fonnte_token'] ?? ''));
+        if ($newToken !== '') {
+            $content['fonnte_token_enc'] = Crypt::encryptString($newToken);
         }
+
+        if (! empty($content['whatsapp_admin'])) {
+            $content['whatsapp_admin'] = $this->normalizeWa62((string) $content['whatsapp_admin']);
+        }
+
         PageContent::updateOrCreate(['slug' => self::SLUG_APP_SETTINGS], ['content' => $content]);
+
+        $payload = $this->appSettingsForAdminResponse($content);
+
         return response()->json([
             'status' => true,
             'message' => 'Pengaturan aplikasi berhasil disimpan.',
-            'data' => $content,
+            'data' => $payload,
         ], 200);
+    }
+
+    /**
+     * Hilangkan semua kunci fonnte_* dari payload publik (keamanan).
+     */
+    private function stripFonnteKeysForPublic(array $content): array
+    {
+        foreach (array_keys($content) as $k) {
+            if (str_starts_with((string) $k, 'fonnte_')) {
+                unset($content[$k]);
+            }
+        }
+
+        return $content;
+    }
+
+    /**
+     * Response admin: tanpa ciphertext token, dengan hint penyimpanan.
+     */
+    private function appSettingsForAdminResponse(array $content): array
+    {
+        $out = $content;
+        unset($out['fonnte_token_enc']);
+
+        $out['fonnte_token_configured'] = $this->fonnteTokenIsConfigured($content);
+        $out['fonnte_token_hint'] = $this->fonnteTokenHint($content);
+        // Jangan kirim field input token dari DB
+        if (! isset($out['fonnte_token'])) {
+            $out['fonnte_token'] = '';
+        } else {
+            $out['fonnte_token'] = '';
+        }
+
+        return $out;
+    }
+
+    private function fonnteTokenIsConfigured(array $content): bool
+    {
+        if (! empty($content['fonnte_token_enc'])) {
+            return true;
+        }
+        $t = config('services.fonnte.token');
+
+        return is_string($t) && trim($t) !== '';
+    }
+
+    private function fonnteTokenHint(array $content): string
+    {
+        if (! empty($content['fonnte_token_enc'])) {
+            try {
+                $plain = Crypt::decryptString($content['fonnte_token_enc']);
+                $len = strlen($plain);
+                if ($len <= 4) {
+                    return '•••• (tersimpan)';
+                }
+
+                return '••••'.substr($plain, -4);
+            } catch (\Throwable) {
+                return '(token tidak valid — cek APP_KEY)';
+            }
+        }
+        $t = config('services.fonnte.token');
+        if (is_string($t) && trim($t) !== '') {
+            $t = trim($t);
+
+            return 'ENV ••••'.substr($t, -4);
+        }
+
+        return '';
+    }
+
+    private function normalizeWa62(string $raw): string
+    {
+        $digits = preg_replace('/\D/', '', $raw) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+        if (str_starts_with($digits, '0')) {
+            return '62'.substr($digits, 1);
+        }
+        if (! str_starts_with($digits, '62')) {
+            return '62'.$digits;
+        }
+
+        return $digits;
     }
 }

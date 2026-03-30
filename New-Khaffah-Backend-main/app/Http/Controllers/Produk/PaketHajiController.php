@@ -9,6 +9,7 @@ use App\Models\Transaksi;
 use App\Models\JenisTransaksi;
 use App\Models\StatusPembayaran;
 use App\Models\StatusTransaksi;
+use App\Support\FonnteOrderNotification;
 use Illuminate\Support\Facades\DB;
 
 class PaketHajiController extends Controller
@@ -271,6 +272,8 @@ class PaketHajiController extends Controller
             ]);
 
             DB::commit();
+
+            FonnteOrderNotification::dispatchForTransaksi($transaksi->id);
 
             return response()->json([
                 'status' => true,

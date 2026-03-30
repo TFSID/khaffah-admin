@@ -8,6 +8,7 @@ use App\Models\Transaksi;
 use App\Models\JenisTransaksi;
 use App\Models\StatusPembayaran;
 use App\Models\StatusTransaksi;
+use App\Support\FonnteOrderNotification;
 use Illuminate\Support\Facades\DB;
 
 class LandArrangementController extends Controller
@@ -139,6 +140,8 @@ class LandArrangementController extends Controller
             ]);
 
             DB::commit();
+
+            FonnteOrderNotification::dispatchForTransaksi($transaksi->id);
 
             return response()->json([
                 'status' => true,
@@ -286,6 +289,8 @@ class LandArrangementController extends Controller
 
             DB::commit();
 
+            FonnteOrderNotification::dispatchForTransaksi($transaksi->id);
+
             return response()->json([
                 'status' => true,
                 'message' => 'Request Land Arrangement private berhasil dibuat',
@@ -429,6 +434,8 @@ class LandArrangementController extends Controller
             ]);
 
             DB::commit();
+
+            FonnteOrderNotification::dispatchForTransaksi($transaksi->id);
 
             return response()->json([
                 'status' => true,
