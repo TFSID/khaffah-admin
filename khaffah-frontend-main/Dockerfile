@@ -22,7 +22,11 @@ COPY . .
 #
 # 4. Expose the port your app runs on
 # EXPOSE 3000
-#
+
+# Inject Build ARG explicitly as ENV before building the bundle
+ARG NEXT_PUBLIC_API
+ENV NEXT_PUBLIC_API=${NEXT_PUBLIC_API}
+
 # 5. Define the command to run your application
 RUN npm run build
 

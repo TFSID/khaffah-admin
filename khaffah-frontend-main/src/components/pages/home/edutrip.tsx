@@ -73,16 +73,28 @@ const HomeEdutripBanner = () => {
 
     // 1) Coba proxy same-origin dulu (tanpa CORS)
     fetch(`/api/banner${params}`)
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (!res.ok) return Promise.reject(new Error(`HTTP ${res.status}`));
+        return res.json();
+      })
       .then((json) => {
-        if (trySetBanner(json)) return;
-        // 2) Fallback: fetch langsung ke Laravel
+        if (!trySetBanner(json)) {
+          // Data kosong dari proxy — fallback ke direct
+          fetch(directUrl)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => trySetBanner(j))
+            .catch(onError);
+        }
+      })
+      .catch(() => {
+        // 2) Proxy error (network error / non-2xx termasuk 500) — hit langsung ke backend (NEXT_PUBLIC_API di .env)
         fetch(directUrl)
           .then((r) => (r.ok ? r.json() : null))
-          .then((j) => trySetBanner(j))
+          .then((j) => {
+            if (!trySetBanner(j)) onError();
+          })
           .catch(onError);
-      })
-      .catch(onError);
+      });
   }, []);
 
   const title = banner?.judul ?? DEFAULT_TITLE;
@@ -118,13 +130,11 @@ const HomeEdutripBanner = () => {
         </svg>
 
         {isImageFromApi ? (
-          <Image
+          <img
             key={imageSrc}
             src={imageSrc}
             alt="edutrip_banner"
-            fill
-            className="object-cover"
-            unoptimized
+            className="absolute inset-0 w-full h-full object-cover"
           />
         ) : (
           <Image

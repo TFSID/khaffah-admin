@@ -13,6 +13,10 @@ RUN --mount=type=cache,target=/root/.npm \
 
 COPY . .
 
+# Inject Build ARG explicitly as ENV before building the bundle
+ARG NEXT_PUBLIC_API
+ENV NEXT_PUBLIC_API=${NEXT_PUBLIC_API}
+
 # Build Next.js
 RUN npm run build
 
